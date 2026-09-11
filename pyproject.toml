@@ -1,0 +1,72 @@
+[project]
+name = "bodyshadow"
+dynamic = ["version"]
+description = "Measuring defensive occlusion geometry from 3D pose, and recovering it from 2D tracking."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE.md"]
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "polars>=1.0",            # all dataframe work, lazy
+  "pyarrow>=16",            # parquet
+  "numpy>=1.26",            # geometry kernels
+  "scipy>=1.13",            # savgol, spatial, stats
+  "pandera[polars]>=0.20",  # schema contracts
+  "kloppy>=3.15",           # SkillCorner loaders
+  "mplsoccer>=1.4",         # pitch plots
+  "matplotlib>=3.8",
+  "typer>=0.12",            # CLI per pipeline stage
+  "pyyaml>=6",
+  "psutil>=5.9",            # memory guard
+  "xgboost>=2.0",           # surrogate (phase 6)
+  "scikit-learn>=1.5",      # metrics, splitters, calibration
+  "shap>=0.45",
+  "statsmodels>=0.14",      # ICC / mixed model (phase 7)
+  "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+# Video frames ONLY, never imported by the batch pipeline (tests/test_smoke.py enforces this).
+render = ["trimesh>=4.4", "imageio-ffmpeg>=0.5"]
+
+# A PEP 735 group rather than an extra so that a bare `uv sync` installs it:
+# "uv sync && pytest passes on a clean clone" must hold without flags.
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "hypothesis>=6.100",
+  "ruff>=0.5",
+  "pre-commit>=3.7",
+  "jupytext>=1.16",
+  "memory-profiler>=0.61",
+]
+
+[tool.uv]
+# shap -> numba: without a floor the resolver takes the newest numpy and backtracks numba to
+# 0.53 (no numpy cap in its metadata), whose llvmlite has no 3.11 wheel and must build from source.
+constraint-dependencies = ["numba>=0.60"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/bodyshadow/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bodyshadow"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+  "bench: throughput benchmarks, excluded from the default run (make bench)",
+  "slow: long-running tests such as planted-effect checks, excluded from the default run",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]

@@ -1,0 +1,34 @@
+# --- Data: nothing outside data/synthetic/ is ever committed (Phase 10 no-data check) ---
+# Order matters: *.parquet first, then the data/ rules, so the synthetic re-include wins.
+*.parquet
+data/**
+!data/.gitignore
+!data/synthetic/
+!data/synthetic/**
+
+# --- Notebooks: jupytext-paired .py files only ---
+*.ipynb
+.ipynb_checkpoints/
+
+# --- Outputs ---
+outputs/
+
+# --- Python / tooling ---
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

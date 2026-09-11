@@ -1,0 +1,8 @@
+# Entry config for `make demo`: synthetic data roots, runs on a fresh clone without SkillCorner data.
+# The `overrides:` block (small bootstrap reps, coarse grid) lands in phase 8b.
+config_dir: configs
+raw_root: data/synthetic/raw
+parquet_root: data/synthetic/parquet
+derived_root: data/synthetic/derived
+outputs_root: outputs/demo
+use_synthetic: true

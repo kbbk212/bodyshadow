@@ -1,0 +1,6 @@
+# SkillCorner data must never be committed. Only data/synthetic/ (generated, redistributable) is tracked.
+# Mirrors the root .gitignore so the rule survives even if that file is edited carelessly.
+*
+!.gitignore
+!synthetic/
+!synthetic/**

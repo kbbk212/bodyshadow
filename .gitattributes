@@ -1,0 +1,2 @@
+# LF everywhere: the Makefile, YAML and lockfile must be byte-identical on Windows and the Linux CI runner.
+* text=auto eol=lf
