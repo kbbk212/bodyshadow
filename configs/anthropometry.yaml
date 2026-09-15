@@ -1,2 +1,30 @@
-# Bone radii, segment definitions.
-# Stub: keys are filled in with the conventions and data contracts (phase 0).
+# Capsule segments and radii (phase 3a). Provider joint names; headCentre is virtual (3a step 3).
+segments:                          # name: [kp_a, kp_b, radius_m]
+  torso:       [neck, midHip, 0.14]
+  head:        [neck, headCentre, 0.10]    # headCentre = midpoint of lEar, rEar (virtual)
+  l_upper_arm: [lShoulder, lElbow, 0.045]
+  r_upper_arm: [rShoulder, rElbow, 0.045]
+  l_forearm:   [lElbow, lWrist, 0.04]
+  r_forearm:   [rElbow, rWrist, 0.04]
+  l_thigh:     [lHip, lKnee, 0.075]
+  r_thigh:     [rHip, rKnee, 0.075]
+  l_shank:     [lKnee, lAnkle, 0.055]
+  r_shank:     [rKnee, rAnkle, 0.055]
+  l_foot:      [lHeel, lBigToe, 0.045]
+  r_foot:      [rHeel, rBigToe, 0.045]
+radius_multiplier: 1.0            # sensitivity axis (5b)
+torso_mode: single                # single | dual (sensitivity axis, 3a §9)
+scale_radii_by_height: true       # height estimated from pose (no heights in match.json)
+reference_height_m: 1.80
+radius_scale_clip: [0.85, 1.15]
+canonical_stance:                 # 5a
+  height_m: 1.80
+  fractions: {heel: 0.02, ankle: 0.04, knee: 0.28, hip: 0.53, shoulder: 0.82, neck: 0.87, ear: 0.93, nose: 0.93}
+  foot_length_m: 0.20
+  shoulder_width_m: 0.40
+  hip_width_m: 0.25
+  stance_width_m: 0.30
+  elbow_drop_m: 0.30
+  wrist_drop_m: 0.55
+  arm_outboard_m: 0.05
+  facing: ball                    # ball | goal_line_normal (sensitivity axis)

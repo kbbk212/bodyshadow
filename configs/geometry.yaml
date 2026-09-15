@@ -1,2 +1,16 @@
-# Goal grid resolution, aim-distribution params.
-# Stub: keys are filled in with the conventions and data contracts (phase 0).
+# Goal grid, ray batching, ball height, aim prior (phases 3c, 5a).
+goal_grid: {nx: 74, nz: 25}       # ~10 cm cells
+ray_chunk: 4096
+ball_height_fallback_m: 0.11      # ball has z; used only where the ball is undetected AND z is null/implausible
+ball_z_mode: measured             # measured | ground (sensitivity axis, 5b: does ball height matter?)
+weighting: solid_angle            # or 'uniform' (for the bias test only)
+exclude_ball_inside_body: true
+benchmark_min_defender_frames_per_s: 5000
+aim_prior:
+  kind: post_mixture
+  post_weight: 0.7
+  inset_m: 0.5
+  sigma_y_m: 0.9
+  low_bias: 0.3
+  z_low_m: 0.3
+  sigma_z_m: 0.7

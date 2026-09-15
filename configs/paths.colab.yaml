@@ -1,0 +1,8 @@
+# Entry config for Colab: same parameters, data roots on a mounted Google Drive.
+config_dir: configs
+raw_root: /content/drive/MyDrive/bodyshadow/data/raw/opendata
+parquet_root: /content/drive/MyDrive/bodyshadow/data/parquet
+derived_root: /content/drive/MyDrive/bodyshadow/data/derived
+outputs_root: /content/drive/MyDrive/bodyshadow/outputs
+synthetic_root: data/synthetic
+use_synthetic: false

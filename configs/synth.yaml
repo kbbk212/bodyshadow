@@ -1,0 +1,18 @@
+# Synthetic data generator (phase 8a). Generated data, not external data.
+seed: 20261216
+n_matches: 2
+minutes_per_match: 6
+tracking_fps: 10
+pose_fps: 25
+pose_coverage: {near_ball: 0.8, far: 0.1, near_radius_m: 25}   # share of player-frames with joints
+joint_err_cm: {median: 11, sigma_log: 0.45}                    # lognormal p90_mae_cm, like the sample
+z_datum_jitter_m: 0.04            # per-player-frame ground offset, exercises ground anchoring
+max_speed_mps: 9.5
+max_accel_mps2: 6.0
+pass_rate_per_min: 8
+lofted_share: 0.2
+shot_rate_per_min: 0.3
+beta: {b0: 2.0, b1: 1.2, b2: -0.03}   # planted P(complete) = sigmoid(b0 + b1 * min gap_body + b2 * length)
+planted_body_effect: true
+posture_rates: {arm_extend: 0.05, side_on: 0.05, low_stance: 0.03}   # per defender-second near lane
+noise: {jitter_m: 0.02, dropout_rate: 0.01, swap_rate: 0.002}

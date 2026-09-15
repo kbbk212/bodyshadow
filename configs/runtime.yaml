@@ -1,0 +1,5 @@
+# Memory guard, logging, batch sizes.
+min_free_ram_gb: 0.3          # the dev laptop idles at ~0.4-0.6 GB free (IDE, browser); stages stream small batches
+peak_rss_budget_gb: 1.5
+log_dir: outputs/logs
+convert_batch_frames: 1500   # frames per columnar batch when streaming raw JSONL (PHASE0: q12)

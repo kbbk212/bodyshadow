@@ -1,0 +1,4 @@
+# Figures (phase 9).
+fig1: {match_id: null, frame: null, player_id: null}   # filled after vetting candidates
+width_px: 1600
+dpi: 200

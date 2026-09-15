@@ -1,0 +1,23 @@
+# Shot value function, keeper model, sensitivity grid (phase 5).
+v_form: logistic_angle
+v_params: {a: -1.2, b_angle: 2.0, c_dist: -0.10}   # ~0.27 at penalty spot, ~0.02 at 30 m
+max_shot_distance_m: 35.0
+keeper: {s_max: 0.8, sigma_k0_m: 1.0, reach_height_m: 1.0}
+per90_minutes_basis: defensive_phase
+sensitivity:
+  post_weight: [0.5, 0.6, 0.7, 0.8, 0.9]
+  sigma_y_m:   [0.6, 0.9, 1.2]
+  low_bias:    [0.0, 0.3, 0.6]
+  b_angle:     [1.0, 2.0, 3.0]
+  c_dist:      [-0.14, -0.10, -0.06]
+  s_max:       [0.6, 0.8, 0.9]
+  sigma_k0_m:  [0.7, 1.0, 1.3]
+  radius_multiplier: [0.85, 1.0, 1.15]      # recompute axis
+  torso_mode: [single, dual]                # recompute axis
+  ball_z_mode: [measured, ground]           # recompute axis
+  ground_anchor: [rolling, none]            # recompute axis
+  joint_jitter: ["off", p90]                # recompute axis: joints perturbed by their own p90_mae_cm
+  canonical_facing: [ball, goal_line_normal] # recompute axis
+  lhs_draws: 50
+  recompute_matches: 2                      # = all pose matches; subsample phases instead if too slow
+  recompute_phase_fraction: 1.0

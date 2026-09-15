@@ -1,2 +1,9 @@
 # Pitch dimensions, goal frame, coordinate convention.
-# Stub: keys are filled in with the conventions and data contracts (phase 0).
+# length/width are DEFAULTS only: real pitches are 104, 105 or 106 m long in this data, so geometry
+# reads each match's size from the match_meta table (match.json) and puts the goal at x = +L/2.
+length_m: 105.0
+width_m: 68.0
+goal_width_m: 7.32
+goal_height_m: 2.44
+origin: centre
+attack_direction: +x       # defended goal at x = +L/2 after normalisation

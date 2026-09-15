@@ -58,6 +58,7 @@ packages = ["src/bodyshadow"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so tests can import the `scripts` package (CLI entrypoints)
 addopts = "--strict-markers"
 markers = [
   "bench: throughput benchmarks, excluded from the default run (make bench)",
@@ -70,3 +71,9 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# One-shot audit investigations and literal test fixtures: long f-strings and data rows read
+# better unwrapped. Library code (src/) and pipeline stages stay at 100 columns.
+"scripts/audit/*" = ["E501"]
+"tests/*" = ["E501"]

@@ -1,0 +1,386 @@
+"""Config loading: one entry YAML naming the data roots, plus one YAML per section in `config_dir`.
+
+Loaded once in each typer command and passed down; no function body reads YAML. Sections listed in
+`SECTION_KEYS` are strict at the top level (unknown or missing keys raise). Sections not yet
+registered load as whatever they contain, so a phase can add its file before its keys are
+registered here.
+
+Relative paths in the entry file resolve against the project root, i.e. the parent of `config_dir`.
+The entry file may carry an `overrides:` mapping of dotted keys (`value.sensitivity.lhs_draws: 5`)
+applied after the section files are read; an override naming a key that does not exist raises.
+"""
+
+import copy
+import hashlib
+import json
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+
+import yaml
+
+ENTRY_KEYS = frozenset(
+    {
+        "config_dir",
+        "raw_root",
+        "parquet_root",
+        "derived_root",
+        "outputs_root",
+        "synthetic_root",
+        "use_synthetic",
+    }
+)
+ENTRY_OPTIONAL_KEYS = frozenset({"overrides"})
+PATH_KEYS = ("raw_root", "parquet_root", "derived_root", "outputs_root", "synthetic_root")
+
+SECTION_KEYS: dict[str, frozenset[str]] = {
+    "data": frozenset(
+        {
+            "repo_tree_api",
+            "repo_data_prefix",
+            "repo_raw_base",
+            "repo_lfs_base",
+            "pose_manifest",
+            "pose_dir",
+            "pose_match_ids",
+            "tracking_fps",
+            "pose_fps",
+            "event_y_mirror",
+            "geometry_source",
+            "player_id_field",
+        }
+    ),
+    "pitch": frozenset(
+        {"length_m", "width_m", "goal_width_m", "goal_height_m", "origin", "attack_direction"}
+    ),
+    "runtime": frozenset(
+        {"min_free_ram_gb", "peak_rss_budget_gb", "log_dir", "convert_batch_frames"}
+    ),
+    "stream": frozenset(
+        {
+            "subsample_hz",
+            "defender_radius_m",
+            "drop_keypoints",
+            "min_sequence_frames",
+            "possession_gap_frames",
+        }
+    ),
+    "pose": frozenset(
+        {
+            "max_joint_err_cm",
+            "core_joints",
+            "ground_anchor",
+            "ground_window_s",
+            "ground_joint_height_m",
+            "savgol_window_frames",
+            "savgol_polyorder",
+            "bone_length_max_dev_pct",
+            "max_gap_frames",
+            "swap_cost_margin",
+        }
+    ),
+    "anthropometry": frozenset(
+        {
+            "segments",
+            "radius_multiplier",
+            "torso_mode",
+            "scale_radii_by_height",
+            "reference_height_m",
+            "radius_scale_clip",
+            "canonical_stance",
+        }
+    ),
+    "geometry": frozenset(
+        {
+            "goal_grid",
+            "ray_chunk",
+            "ball_height_fallback_m",
+            "ball_z_mode",
+            "weighting",
+            "exclude_ball_inside_body",
+            "benchmark_min_defender_frames_per_s",
+            "aim_prior",
+        }
+    ),
+    "passblock": frozenset(
+        {
+            "min_pass_length_m",
+            "max_pass_length_m",
+            "drop_outcomes",
+            "drop_restarts",
+            "drop_fully_extrapolated",
+            "sync_window_frames",
+            "release_refine_pose_frames",
+            "lofted_z_m",
+            "defenders_per_pass",
+            "fixed_shadow_width_m",
+            "fixed_width_grid",
+            "ground_band_m",
+            "lofted_band_m",
+            "reaction_s",
+            "reach_m",
+            "v_max_mps",
+            "estimator",
+            "logistic_C",
+            "spline_knots",
+            "xgb_robustness",
+            "cv",
+            "bootstrap_cluster",
+            "bootstrap_reps",
+            "use_skillcorner_xpass",
+            "mde_sim_reps",
+            "min_passes_for_ranking",
+            "seed",
+        }
+    ),
+    "value": frozenset(
+        {
+            "v_form",
+            "v_params",
+            "max_shot_distance_m",
+            "keeper",
+            "per90_minutes_basis",
+            "sensitivity",
+        }
+    ),
+    "surrogate": frozenset(
+        {
+            "train_hz",
+            "density_radius_m",
+            "heading_min_speed_mps",
+            "deriv_window_s",
+            "set_piece_window_s",
+            "transition_window_s",
+            "targets",
+            "hurdle",
+            "n_threads",
+            "player_kfold_splits",
+            "shap_sample",
+            "limits_rel_mae_threshold",
+            "xgb",
+        }
+    ),
+    "validation": frozenset(
+        {
+            "within_match_split",
+            "min_exposure_per_half_s",
+            "min_matches_per_player",
+            "min_minutes_per_half",
+            "min_exposure_per_match_s",
+            "bootstrap_reps",
+            "random_halvings",
+            "icc_bootstrap_reps",
+            "position_source",
+            "conceded_measures",
+            "top_n",
+            "top_n_pose",
+        }
+    ),
+    "synth": frozenset(
+        {
+            "seed",
+            "n_matches",
+            "minutes_per_match",
+            "tracking_fps",
+            "pose_fps",
+            "pose_coverage",
+            "joint_err_cm",
+            "z_datum_jitter_m",
+            "max_speed_mps",
+            "max_accel_mps2",
+            "pass_rate_per_min",
+            "lofted_share",
+            "shot_rate_per_min",
+            "beta",
+            "planted_body_effect",
+            "posture_rates",
+            "noise",
+        }
+    ),
+    "figures": frozenset({"fig1", "width_px", "dpi"}),
+}
+
+
+class ConfigError(ValueError):
+    """A config file is missing, malformed, or has unknown/missing keys."""
+
+
+class Section(Mapping):
+    """Read-only mapping with attribute access; nested mappings are Sections too."""
+
+    def __init__(self, name: str, values: Mapping[str, Any]):
+        frozen = {k: _freeze(f"{name}.{k}", v) for k, v in values.items()}
+        object.__setattr__(self, "_name", name)
+        object.__setattr__(self, "_values", MappingProxyType(frozen))
+
+    def __getattr__(self, key: str) -> Any:
+        try:
+            return self._values[key]
+        except KeyError:
+            raise AttributeError(f"config section '{self._name}' has no key '{key}'") from None
+
+    def __setattr__(self, key: str, value: Any) -> None:
+        raise AttributeError("config is read-only")
+
+    def __getitem__(self, key: str) -> Any:
+        return self._values[key]
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __repr__(self) -> str:
+        return f"Section({self._name!r}, {dict(self._values)!r})"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {k: _thaw(v) for k, v in self._values.items()}
+
+
+def _freeze(name: str, value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return Section(name, value)
+    if isinstance(value, list):
+        return tuple(_freeze(name, v) for v in value)
+    return value
+
+
+def _thaw(value: Any) -> Any:
+    if isinstance(value, Section):
+        return value.to_dict()
+    if isinstance(value, tuple):
+        return [_thaw(v) for v in value]
+    if isinstance(value, Path):
+        return value.as_posix()
+    return value
+
+
+class Config:
+    """The resolved configuration: `cfg.paths` (entry file) plus one attribute per section file."""
+
+    def __init__(self, entry: Path, root: Path, paths: Section, sections: dict[str, Section]):
+        self.entry = entry
+        self.root = root
+        self.paths = paths
+        self._sections = sections
+
+    def __getattr__(self, name: str) -> Section:
+        sections = self.__dict__.get("_sections", {})
+        if name in sections:
+            return sections[name]
+        raise AttributeError(f"no config section '{name}' (files: {sorted(sections)})")
+
+    @property
+    def sections(self) -> tuple[str, ...]:
+        return tuple(sorted(self._sections))
+
+    def to_dict(self) -> dict[str, Any]:
+        out = {"paths": self.paths.to_dict()}
+        out.update({k: v.to_dict() for k, v in sorted(self._sections.items())})
+        return out
+
+    def hash(self, sections: Iterable[str] | None = None) -> str:
+        """Stable sha1 of the resolved config (after overrides).
+
+        Paths are excluded, so moving the data never invalidates a stage. Pass `sections` to hash
+        only the sections a stage depends on, so tuning `figures` does not invalidate `pose_clean`.
+        """
+        names = sorted(self._sections) if sections is None else sorted(set(sections))
+        unknown = set(names) - set(self._sections)
+        if unknown:
+            raise ConfigError(f"cannot hash unknown sections {sorted(unknown)}")
+        payload = {k: self._sections[k].to_dict() for k in names}
+        blob = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        return hashlib.sha1(blob).hexdigest()
+
+
+def _read_yaml(path: Path) -> dict[str, Any]:
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{path}: invalid YAML: {exc}") from exc
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path}: top level must be a mapping, got {type(data).__name__}")
+    return data
+
+
+def _check_keys(where: str, got: set[str], required: frozenset[str], optional=frozenset()) -> None:
+    unknown = got - required - optional
+    missing = required - got
+    if unknown or missing:
+        parts = []
+        if unknown:
+            parts.append(f"unknown keys {sorted(unknown)}")
+        if missing:
+            parts.append(f"missing keys {sorted(missing)}")
+        raise ConfigError(f"{where}: " + "; ".join(parts))
+
+
+def apply_overrides(cfg_dict: dict[str, Any], overrides: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a copy of `cfg_dict` (section name -> values) with dotted-key overrides applied.
+
+    Every override must name an existing key: an override cannot introduce new keys, so a typo in
+    `paths.demo.yaml` fails loudly instead of silently running with the default.
+    """
+    out = copy.deepcopy(cfg_dict)
+    for dotted, value in overrides.items():
+        parts = str(dotted).split(".")
+        if len(parts) < 2 or not all(parts):
+            raise ConfigError(f"override '{dotted}': expected 'section.key[.subkey...]'")
+        node = out
+        for i, part in enumerate(parts):
+            if not isinstance(node, dict) or part not in node:
+                where = ".".join(parts[:i]) or "<sections>"
+                raise ConfigError(f"override '{dotted}': no key '{part}' in {where}")
+            if i == len(parts) - 1:
+                node[part] = copy.deepcopy(value)
+            else:
+                node = node[part]
+    return out
+
+
+def load_config(entry: Path | str) -> Config:
+    """Load the entry file and every section YAML in its `config_dir` (entry files excluded)."""
+    entry = Path(entry).resolve()
+    if not entry.is_file():
+        raise ConfigError(f"entry config not found: {entry}")
+    raw = _read_yaml(entry)
+    _check_keys(str(entry), set(raw), ENTRY_KEYS, ENTRY_OPTIONAL_KEYS)
+
+    config_dir = Path(raw["config_dir"])
+    if not config_dir.is_absolute():
+        config_dir = (entry.parent.parent / config_dir).resolve()
+    if not config_dir.is_dir():
+        raise ConfigError(f"config_dir not found: {config_dir}")
+    root = config_dir.parent
+
+    paths = dict(raw)
+    for key in PATH_KEYS:
+        p = Path(paths[key])
+        paths[key] = p if p.is_absolute() else (root / p)
+    paths["config_dir"] = config_dir
+
+    values: dict[str, dict[str, Any]] = {}
+    for path in sorted(config_dir.glob("*.yaml")):
+        name = path.stem
+        if name == "paths" or name.startswith("paths."):
+            continue
+        values[name] = _read_yaml(path)
+        if name in SECTION_KEYS:
+            _check_keys(str(path), set(values[name]), SECTION_KEYS[name])
+
+    missing_files = set(SECTION_KEYS) - set(values)
+    if missing_files:
+        raise ConfigError(f"{config_dir}: missing section files {sorted(missing_files)}")
+
+    overrides = raw.get("overrides") or {}
+    if not isinstance(overrides, Mapping):
+        raise ConfigError(f"{entry}: 'overrides' must be a mapping of dotted keys")
+    values = apply_overrides(values, overrides)
+
+    sections = {name: Section(name, v) for name, v in values.items()}
+    return Config(entry, root, Section("paths", paths), sections)

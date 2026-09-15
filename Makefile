@@ -1,5 +1,7 @@
 # No make on Windows? Each recipe is a plain `uv run ...` command — run it directly.
-.PHONY: demo demo-clean test bench features figures lint
+.PHONY: demo demo-clean test bench features figures lint data audit
+data:       ; uv run python -m scripts.fetch_data --config configs/paths.yaml && uv run python -m scripts.convert_match --config configs/paths.yaml
+audit:      ; uv run python -m scripts.audit.run_all --config configs/paths.yaml
 lint:       ; uv run ruff check . && uv run ruff format --check .
 test:       ; uv run pytest -q -m "not bench and not slow"
 bench:      ; @echo "TODO(phase 3c): uv run pytest -q -m bench"

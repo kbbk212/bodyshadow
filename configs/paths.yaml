@@ -1,2 +1,9 @@
-# Data roots — swappable for Kaggle/Colab.
-# Stub: keys are filled in with the conventions and data contracts (phase 0).
+# Entry config: data roots. Swap environments (Kaggle, Colab, demo) by passing a different entry file.
+# Relative paths resolve against the project root (the parent of config_dir).
+config_dir: configs
+raw_root: data/raw/opendata        # mirror of SkillCorner/opendata/data (+ bodypose zips); see scripts/fetch_data.py
+parquet_root: data/parquet
+derived_root: data/derived
+outputs_root: outputs
+synthetic_root: data/synthetic
+use_synthetic: false

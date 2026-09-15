@@ -1,0 +1,14 @@
+# 2D surrogate model (phase 6).
+train_hz: 2
+density_radius_m: 5.0
+heading_min_speed_mps: 0.5
+deriv_window_s: 0.4
+set_piece_window_s: 5.0
+transition_window_s: 5.0
+targets: [omega, projected_width_m, dV, facing]   # dV: league-wide xGPpos (6a §C); facing: optional replication (6b §H)
+hurdle: true
+n_threads: 6
+player_kfold_splits: 5
+shap_sample: 5000
+limits_rel_mae_threshold: 0.5
+xgb: {n_estimators: 600, max_depth: 6, learning_rate: 0.05, subsample: 0.8, colsample_bytree: 0.8, tree_method: hist}

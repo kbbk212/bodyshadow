@@ -5,4 +5,5 @@ raw_root: data/synthetic/raw
 parquet_root: data/synthetic/parquet
 derived_root: data/synthetic/derived
 outputs_root: outputs/demo
+synthetic_root: data/synthetic
 use_synthetic: true

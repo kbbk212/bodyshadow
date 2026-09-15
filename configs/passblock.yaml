@@ -1,0 +1,28 @@
+# Pass-blocking extraction, features and models (phase 4).
+min_pass_length_m: 5.0
+max_pass_length_m: 60.0
+drop_outcomes: [offside]          # pass_outcome labels excluded from the target
+drop_restarts: true               # passes starting a set play (start_type / game_interruption_before)
+drop_fully_extrapolated: true     # SkillCorner's fully_extrapolated flag
+sync_window_frames: 3             # at 10 fps; PHASE0 (q05): event->tracking offset p95
+release_refine_pose_frames: 5     # +/-, on the 25 fps pose-file ball, around 2.5 x frame_end
+lofted_z_m: 1.0                   # ball-z rule, used only where high_pass is null
+defenders_per_pass: 3             # nearest-to-line k; Phase 0 (q10): GO at k = 3
+fixed_shadow_width_m: 0.5         # baseline default; tuned per fold over fixed_width_grid
+fixed_width_grid: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+ground_band_m: [0.0, 0.6]
+lofted_band_m: [0.0, 2.2]
+reaction_s: 0.3
+reach_m: 0.5
+v_max_mps: 7.0
+estimator: logistic               # or 'xgboost'
+logistic_C: 1.0
+spline_knots: 4
+xgb_robustness: {n_estimators: 300, max_depth: 3, learning_rate: 0.05}
+cv: {headline: possession_id, transfer: match_id, n_splits: 5}   # 2 pose matches: match = 2-fold transfer check
+bootstrap_cluster: possession_id  # stratified by match_id
+bootstrap_reps: 1000
+use_skillcorner_xpass: true       # reference rows with player_targeted_xpass_completion
+mde_sim_reps: 200                 # synthetic replicates for the minimum-detectable-effect estimate (4b)
+min_passes_for_ranking: 30
+seed: 7

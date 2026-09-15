@@ -1,0 +1,13 @@
+# Facts about the SkillCorner open data that the code relies on.
+repo_tree_api: https://api.github.com/repos/SkillCorner/opendata/git/trees/master?recursive=1
+repo_data_prefix: data/
+repo_raw_base: https://raw.githubusercontent.com/SkillCorner/opendata/master/data
+repo_lfs_base: https://media.githubusercontent.com/media/SkillCorner/opendata/master/data
+pose_manifest: bodypose/MANIFEST.json   # relative to raw_root; names the HF base_url + sha256 per file
+pose_dir: bodypose                      # HF files land at raw_root/pose_dir/<manifest path>, e.g. bodypose/raw/1925299.jsonl.zip
+pose_match_ids: [1925299, 1996435]
+tracking_fps: 10
+pose_fps: 25
+event_y_mirror: false       # Phase 0 q05: SkillCorner rotates (0.00 m) like our flip — no mirror
+geometry_source: pose_file  # Phase 0 q03: tracking-file xy differs by 2.3 m p95 — pose file is internally consistent
+player_id_field: id         # Phase 0 q09: all tracking/pose ids are players[].id

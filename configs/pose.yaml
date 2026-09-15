@@ -1,0 +1,11 @@
+# Pose cleaning (phase 2). Phase 0 uses max_joint_err_cm and core_joints for "usable" pose.
+max_joint_err_cm: 25          # Phase 0 q08: keeps 99 % of joint-bearing player-frames
+core_joints: [lShoulder, rShoulder, lHip, rHip, neck, midHip]
+ground_anchor: rolling        # rolling | per_frame | none — Phase 0 q11: REQUIRED (datum drift p95 10 cm)
+ground_window_s: 1.0
+ground_joint_height_m: 0.03
+savgol_window_frames: 11      # odd, at the pose rate (0.44 s @ 25 fps)
+savgol_polyorder: 2
+bone_length_max_dev_pct: 20
+max_gap_frames: 5             # Phase 0 q04: null-joint spans are long (p90 34 s, off-camera) — interpolate only short gaps
+swap_cost_margin: 0.8

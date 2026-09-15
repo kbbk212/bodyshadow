@@ -1,0 +1,13 @@
+# Reliability and validity analyses (phase 7).
+within_match_split: odd_even_possessions   # pose metrics: each defender has ONE pose match
+min_exposure_per_half_s: 300      # pose metrics: usable defensive seconds in each within-match half
+min_matches_per_player: 2         # surrogate metric: across-match split needs >= 2 matches
+min_minutes_per_half: 90          # surrogate metric: defensive minutes in each across-match half
+min_exposure_per_match_s: 600
+bootstrap_reps: 2000
+random_halvings: 200
+icc_bootstrap_reps: 200
+position_source: metadata         # match.json player_role.position_group
+conceded_measures: [shots, goals] # no xG in the data
+top_n: 20                         # league-wide (surrogate); pose-measured ranking uses top_n_pose
+top_n_pose: 10

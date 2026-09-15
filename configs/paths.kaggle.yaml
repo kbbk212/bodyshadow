@@ -1,0 +1,9 @@
+# Entry config for Kaggle: same parameters, different data roots. The raw mirror is attached as a
+# read-only dataset; everything we write goes under /kaggle/working.
+config_dir: configs
+raw_root: /kaggle/input/skillcorner-opendata/opendata
+parquet_root: /kaggle/working/data/parquet
+derived_root: /kaggle/working/data/derived
+outputs_root: /kaggle/working/outputs
+synthetic_root: data/synthetic
+use_synthetic: false

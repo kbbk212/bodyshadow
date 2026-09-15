@@ -16,4 +16,15 @@ uv sync
 make demo    # no make (Windows)? uv run python -m scripts.run_demo --config configs/paths.demo.yaml
 ```
 
-MIT licensed — see `LICENSE.md`; third-party licences in `NOTICE.md`.
+## Data and credits
+
+- **Data:** [SkillCorner open data](https://github.com/SkillCorner/opendata) (MIT) — tracking,
+  dynamic events, phases of play and match metadata for 20 matches, plus the body-pose files for two
+  of them, hosted on Hugging Face and linked from that repository. No data is committed here;
+  `scripts/fetch_data.py` downloads it.
+- **Synthetic data:** `make demo` runs on data *generated* by this repository's own synthetic
+  generator, so it works without the SkillCorner files. It is not external data.
+- **Libraries:** built with open-source Python libraries (polars, pandera, NumPy, PyArrow, typer and
+  others). Every dependency and its licence is listed in [NOTICE.md](NOTICE.md).
+
+MIT licensed — see [LICENSE.md](LICENSE.md).

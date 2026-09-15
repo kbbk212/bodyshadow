@@ -1,0 +1,6 @@
+# Streaming filters (phase 1). Phase 0 uses the radius and the joint subset for its coverage audit.
+subsample_hz: 5                # = pose frames with pose_frame % 5 == 0 = even tracking frames
+defender_radius_m: 20.0
+drop_keypoints: [lEye, rEye, lThumb, rThumb, lPinky, rPinky]
+min_sequence_frames: 10        # at 10 fps = 1 s
+possession_gap_frames: 30      # a same-team phase > 3 s after the previous one starts a new possession
