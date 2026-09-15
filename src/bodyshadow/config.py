@@ -64,6 +64,9 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "drop_keypoints",
             "min_sequence_frames",
             "possession_gap_frames",
+            "fallback_enabled",
+            "fallback_control_radius_m",
+            "fallback_min_frames",
         }
     ),
     "pose": frozenset(

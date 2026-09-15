@@ -4,3 +4,6 @@ defender_radius_m: 20.0
 drop_keypoints: [lEye, rEye, lThumb, rThumb, lPinky, rPinky]
 min_sequence_frames: 10        # at 10 fps = 1 s
 possession_gap_frames: 30      # a same-team phase > 3 s after the previous one starts a new possession
+fallback_enabled: true         # in-play frames outside every phase: 1.2-2.9 % of in-play time (> 2 % in 3 of 6 matches, 15 Sep)
+fallback_control_radius_m: 1.5 # a team controls the ball when its nearest player is this close ...
+fallback_min_frames: 3         # ... for at least this many consecutive frames (10 fps)

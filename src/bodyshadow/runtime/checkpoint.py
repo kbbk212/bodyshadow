@@ -53,6 +53,11 @@ def chunk_path(root: Path, stage: str, match_id: int, sequence_id: int) -> Path:
     return stage_dir(root, stage) / f"{PARTITION_COL}={match_id}" / f"seq-{sequence_id:06d}.parquet"
 
 
+def match_path(root: Path, stage: str, match_id: int) -> Path:
+    """Per-match tables (`sequences`, `frame_labels`): one file per match, like the raw tables."""
+    return stage_dir(root, stage) / f"{PARTITION_COL}={match_id}" / "part-0.parquet"
+
+
 def chunk_done(path: Path) -> bool:
     """True iff the final chunk exists; a leftover `.tmp` from a killed run never counts."""
     return Path(path).is_file()
@@ -67,6 +72,16 @@ def write_chunk(
     """
     path = Path(path)
     if schema is not None:
+        # Categoricals are stored as strings, so a table read back holds String where the schema
+        # says Categorical: restore the declared type before validating.
+        declared = {n: str(c.dtype) for n, c in schema.to_schema().columns.items()}
+        restore = [
+            n
+            for n, dt in df.schema.items()
+            if dt == pl.String and declared.get(n, "").startswith("Categorical")
+        ]
+        if restore:
+            df = df.with_columns(pl.col(restore).cast(pl.Categorical))
         schema.validate(df)
     assert_no_float64(df)
     # Categoricals as strings, as in io.convert: polars cannot read pyarrow's per-file dictionaries.

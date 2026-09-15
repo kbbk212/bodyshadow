@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 from bodyshadow.config import load_config
 from bodyshadow.io.joints import JOINTS
@@ -158,11 +159,16 @@ def raw_root(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def tmp_cfg(tmp_path: Path, raw_root: Path):
-    """A Config using the repo's section files but tmp data roots."""
-    entry = tmp_path / "paths.test.yaml"
-    entry.write_text(
-        "\n".join(
+def make_cfg(tmp_path: Path, raw_root: Path):
+    """Factory: a Config using the repo's section files, tmp data roots and optional overrides.
+
+    Every Config it makes shares the same roots, so data converted with one is visible to all.
+    """
+    counter = iter(range(1_000))
+
+    def _make(overrides: dict | None = None):
+        entry = tmp_path / f"paths.test{next(counter)}.yaml"
+        text = "\n".join(
             [
                 f"config_dir: {(REPO / 'configs').as_posix()}",
                 f"raw_root: {raw_root.as_posix()}",
@@ -172,7 +178,28 @@ def tmp_cfg(tmp_path: Path, raw_root: Path):
                 f"synthetic_root: {(tmp_path / 'synthetic').as_posix()}",
                 "use_synthetic: true",
             ]
-        ),
-        encoding="utf-8",
-    )
-    return load_config(entry)
+        )
+        if overrides:
+            text += "\n" + yaml.safe_dump({"overrides": overrides})
+        entry.write_text(text, encoding="utf-8")
+        return load_config(entry)
+
+    return _make
+
+
+@pytest.fixture
+def tmp_cfg(make_cfg):
+    """A Config using the repo's section files but tmp data roots."""
+    return make_cfg()
+
+
+@pytest.fixture
+def pose_cfg(make_cfg):
+    """The fixture match converted to Parquet, registered as a pose match, sequences built."""
+    from bodyshadow.io import convert
+    from scripts.build_sequences import build_match
+
+    cfg = make_cfg({"data.pose_match_ids": [MATCH_ID]})
+    convert.convert_match(cfg, MATCH_ID)
+    build_match(cfg, MATCH_ID)
+    return cfg

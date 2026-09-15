@@ -30,6 +30,18 @@ def raw_directions(match_meta: dict) -> pl.DataFrame:
     )
 
 
+def raw_directions_from_table(match_meta: pl.DataFrame) -> pl.DataFrame:
+    """`raw_directions` from the one-row `match_meta` Parquet table instead of `match.json`."""
+    r = match_meta.row(0, named=True)
+    return raw_directions(
+        {
+            "home_team": {"id": r["home_team_id"]},
+            "away_team": {"id": r["away_team_id"]},
+            "home_team_side": [str(r["home_side_p1"]), str(r["home_side_p2"])],
+        }
+    )
+
+
 def attack_sign(directions: pl.DataFrame, period: int, attacking_team_id: int) -> int:
     """+1 if the attacking team attacks toward +x in `period` (no flip needed), else -1."""
     hit = directions.filter((pl.col("period") == period) & (pl.col("team_id") == attacking_team_id))
