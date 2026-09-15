@@ -46,9 +46,11 @@ class SequenceFrame:
     attacking_team_id: int
     defending_team_id: int
     possession_id: int
+    attack_sign: int  # +1 / -1: raw x, y were multiplied by this to normalise
     frames: np.ndarray  # (F,) int32, 10 fps clock
     pose_frames: np.ndarray  # (F,) int32, 25 fps clock (floor for odd tracking frames)
     player_ids: np.ndarray  # (P,) int32 — defenders inside the radius at ANY instant
+    in_radius: np.ndarray  # (F, P) bool — defender inside the radius at this instant
     pose: np.ndarray  # (F, P, K, 3) float32 metres, normalised, NaN = missing
     err: np.ndarray  # (F, P, K) float32 metres — provider p90_mae
     kp_names: tuple[str, ...]  # length K
@@ -211,6 +213,11 @@ def iter_by_sequence(
         )
         player_ids = np.unique(near["player_id"].to_numpy()).astype(np.int32)
         F, P = instants.size, player_ids.size
+        in_radius = np.zeros((F, P), dtype=bool)
+        if P:
+            nfi, nok = _index(instants, near[key].to_numpy())
+            npi = np.searchsorted(player_ids, near["player_id"].to_numpy())
+            in_radius[nfi[nok], npi[nok]] = True
 
         if table == "pose":
             K = kp_keep.size
@@ -283,7 +290,9 @@ def iter_by_sequence(
             possession_id=int(row["possession_id"]),
             frames=frames.astype(np.int32),
             pose_frames=pose_frames.astype(np.int32),
+            attack_sign=sign,
             player_ids=player_ids,
+            in_radius=in_radius,
             pose=pose_arr,
             err=err,
             kp_names=kp_names,

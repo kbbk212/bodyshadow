@@ -298,12 +298,92 @@ class Occlusion(_FiveHz):
         unique = ["match_id", "frame", "player_id"]
 
 
+class BoneSamples(_FiveHz):
+    """Phase 2 pass 1: bone lengths after error mask, ground anchoring and swap repair (5 Hz,
+    in-radius defenders). `bone` indexes `anthropometry.segments` in file order."""
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    bone: pl.Int8 = pa.Field(ge=0)
+    length_m: pl.Float32 = pa.Field(ge=0)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "frame", "player_id", "bone"]
+
+
+class HeightSamples(_FiveHz):
+    """Phase 2 pass 1: top-of-head height per defender-frame, anchored and raw (5 Hz)."""
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    upright: pl.Boolean
+    head_top_m: pl.Float32 = pa.Field(nullable=True)  # ground-anchored
+    head_top_raw_m: pl.Float32 = pa.Field(nullable=True)  # provider z datum
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "frame", "player_id"]
+
+
+class PoseCoverage(_FiveHz):
+    """Phase 2: one row per in-radius defender-frame (5 Hz) with the cleaning outcome, in the
+    order the loss causes are attributed. `x_cm, y_cm` are normalised; raw = value x attack_sign."""
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    x_cm: pl.Int16 = pa.Field(nullable=True)
+    y_cm: pl.Int16 = pa.Field(nullable=True)
+    attack_sign: pl.Int8 = pa.Field(isin=[-1, 1])
+    dist_ball_m: pl.Float32 = pa.Field(nullable=True)
+    has_joints: pl.Boolean  # provider delivered any joint
+    core_raw_ok: pl.Boolean  # all core joints delivered
+    error_ok: pl.Boolean  # ... and within max_joint_err_cm
+    ground_ok: pl.Boolean  # valid ground offset
+    bone_ok: pl.Boolean  # no bone flag on pose.usable_segments
+    usable: pl.Boolean  # final rule (clean.py docstring)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "frame", "player_id"]
+
+
+class BoneCV(_Strict):
+    """Phase 2: per sequence, player and bone — sums for the coefficient of variation of bone
+    length at 5 Hz. `*_raw` / `*_clean` use every sample of that stage (the effect of cleaning,
+    including removed outliers); `*_both` use only frames where both exist (does cleaning distort?).
+    """
+
+    match_id: pl.Int32
+    sequence_id: pl.Int32
+    player_id: pl.Int32
+    bone: pl.Int8 = pa.Field(ge=0)
+    n_raw: pl.Int32 = pa.Field(ge=0)
+    sum_raw: pl.Float32
+    sumsq_raw: pl.Float32
+    n_clean: pl.Int32 = pa.Field(ge=0)
+    sum_clean: pl.Float32
+    sumsq_clean: pl.Float32
+    n_both: pl.Int32 = pa.Field(ge=0)
+    sum_raw_both: pl.Float32
+    sumsq_raw_both: pl.Float32
+    sum_clean_both: pl.Float32
+    sumsq_clean_both: pl.Float32
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "sequence_id", "player_id", "bone"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
     "pose_clean": PoseClean,
     "player_bone_medians": PlayerBoneMedians,
     "occlusion": Occlusion,
+    "bone_samples": BoneSamples,
+    "height_samples": HeightSamples,
+    "pose_coverage": PoseCoverage,
+    "bone_cv": BoneCV,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

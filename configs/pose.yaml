@@ -4,8 +4,15 @@ core_joints: [lShoulder, rShoulder, lHip, rHip, neck, midHip]
 ground_anchor: rolling        # rolling | per_frame | none — Phase 0 q11: REQUIRED (datum drift p95 10 cm)
 ground_window_s: 1.0
 ground_joint_height_m: 0.03
-savgol_window_frames: 11      # odd, at the pose rate (0.44 s @ 25 fps)
-savgol_polyorder: 2
+savgol_window_frames: 5       # odd, at the pose rate (0.2 s @ 25 fps). 15 Sep: the provider pose is already
+savgol_polyorder: 3           # smooth; 11/2 raised bone-length CV 5.4 -> 6.1 % on identical frames, 5/3 is neutral (5.5 %)
+ground_max_abs_offset_m: 0.30 # larger offsets are implausible (datum drift p99 0.21 m) -> player-frame unusable
 bone_length_max_dev_pct: 20
 max_gap_frames: 5             # Phase 0 q04: null-joint spans are long (p90 34 s, off-camera) — interpolate only short gaps
 swap_cost_margin: 0.8
+swap_min_joints: 2            # a limb chain is compared only if at least this many of its joints exist in both frames
+usable_segments: [torso, l_thigh, r_thigh]   # Phase 3a geometry rule: usable iff these (+ core_joints) are present and unflagged
+height_upright_max_speed_mps: 2.0   # height estimate uses upright frames only: slower than this ...
+height_upright_max_tilt_deg: 10.0   # ... and torso (midHip -> neck) within this angle of vertical
+head_top_above_ear_m: 0.10          # top of head = highest of nose/ears + this
+height_valid_range_m: [1.60, 2.05]  # outside -> no estimate (Phase 3a falls back to bone lengths)

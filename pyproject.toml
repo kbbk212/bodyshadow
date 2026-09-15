@@ -76,4 +76,5 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 # One-shot audit investigations and literal test fixtures: long f-strings and data rows read
 # better unwrapped. Library code (src/) and pipeline stages stay at 100 columns.
 "scripts/audit/*" = ["E501"]
+"scripts/pose_report.py" = ["E501"]  # a report generator: long Markdown sentences, like the audit
 "tests/*" = ["E501"]

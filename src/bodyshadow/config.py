@@ -81,6 +81,13 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "bone_length_max_dev_pct",
             "max_gap_frames",
             "swap_cost_margin",
+            "swap_min_joints",
+            "ground_max_abs_offset_m",
+            "usable_segments",
+            "height_upright_max_speed_mps",
+            "height_upright_max_tilt_deg",
+            "head_top_above_ear_m",
+            "height_valid_range_m",
         }
     ),
     "anthropometry": frozenset(
