@@ -30,8 +30,8 @@ from bodyshadow.pose.clean import clean_sequence  # noqa: E402
 app = typer.Typer(add_completion=False)
 
 # --- report parameters (presentation only; the cleaning itself is configured in configs/pose.yaml)
-DIST_BREAKS_M = [5.0, 10.0, 15.0]
-DIST_LABELS = ["0-5 m", "5-10 m", "10-15 m", "15-20 m"]
+DIST_BREAKS_M = [5.0, 10.0, 15.0, 20.0, 25.0]
+DIST_LABELS = ["0-5 m", "5-10 m", "10-15 m", "15-20 m", "20-25 m", "25 m+"]
 MIN_CV_SAMPLES = 50  # player-bone pairs with fewer 5 Hz samples are left out of the CV table
 TURN_LAG_FRAMES = 2  # heading change over 2 steps of 0.2 s = 0.4 s (plan: within 0.5 s)
 TURN_MIN_SPEED_MPS = 2.0

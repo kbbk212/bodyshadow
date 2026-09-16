@@ -1,6 +1,9 @@
 # Streaming filters (phase 1). Phase 0 uses the radius and the joint subset for its coverage audit.
 subsample_hz: 5                # = pose frames with pose_frame % 5 == 0 = even tracking frames
-defender_radius_m: 20.0
+defender_radius_m: 30.0        # 16 Sep: raised from 20 m. Phase 4a needs the pose of lane
+                               # defenders near the *receiver*, not only near the ball; at
+                               # 20 m 28 % of slot defenders had provider pose but no clean
+                               # pose. phase04b step 11(g) keeps 20 m as the robustness arm.
 drop_keypoints: [lEye, rEye, lThumb, rThumb, lPinky, rPinky]
 min_sequence_frames: 10        # at 10 fps = 1 s
 possession_gap_frames: 30      # a same-team phase > 3 s after the previous one starts a new possession

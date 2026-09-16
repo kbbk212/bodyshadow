@@ -52,6 +52,12 @@ def _solve_st(
     rectangle `[0, L] x [0, 1]`, so clamping `s`, solving for `t`, and re-optimising `s` against a
     clamped endpoint reaches the constrained minimum. Every branch is a `np.where` over the whole
     array — no Python loop over rays or capsules.
+
+    The parallel branch (`delta` lost to float32 cancellation) does **not** simply take `s = 0`:
+    along a parallel line the objective is flat, so its constrained minimum sits at a bone endpoint,
+    and the two endpoint candidates are compared. Picking `s = 0` instead costs millimetres on a
+    *nearly* parallel pair — small, but larger than a brute-force search finds, which is exactly
+    what `test_matches_brute_force` refuses to accept.
     """
     sphere = C < EPS_LEN  # zero-length bone: the closest point is `a` itself
     C_safe = np.where(sphere, np.float32(1.0), C)
@@ -67,7 +73,17 @@ def _solve_st(
     s = np.where(above, np.clip(B - D, 0.0, L), s)
     t = np.clip(t, 0.0, 1.0)
 
-    s = np.where(sphere, np.clip(-D, 0.0, L), s)
+    # parallel: compare the two bone endpoints. `|w|^2` is common to both, so it cancels out of the
+    # comparison and the distances need not be formed in full.
+    s_at_a = np.clip(-D, 0.0, L)
+    s_at_b = np.clip(B - D, 0.0, L)
+    g_at_a = s_at_a * s_at_a + 2.0 * s_at_a * D
+    g_at_b = s_at_b * s_at_b + C - 2.0 * E + 2.0 * s_at_b * (D - B)
+    prefer_b = g_at_b < g_at_a
+    s = np.where(parallel, np.where(prefer_b, s_at_b, s_at_a), s)
+    t = np.where(parallel, np.where(prefer_b, np.float32(1.0), np.float32(0.0)), t)
+
+    s = np.where(sphere, s_at_a, s)
     t = np.where(sphere, np.float32(0.0), t)
     return s.astype(np.float32), t.astype(np.float32)
 

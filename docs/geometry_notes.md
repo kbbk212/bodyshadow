@@ -193,17 +193,18 @@ much of the speed is the cull rather than the kernel. Getting there needed one n
 `np.cross` on 3-vectors spends most of its time in `moveaxis`/`normalize_axis_tuple`, and was a
 quarter of a frame's cost — `geometry/vec.py::cross3` is the same arithmetic without it.
 
-The full stage (`scripts/compute_occlusion.py`, both pose matches, 5 Hz) writes **158,463**
-defender-frames at ~750/s end to end, I/O and Parquet included:
+The full stage (`scripts/compute_occlusion.py`, both pose matches, 5 Hz) writes **227,561**
+defender-frames at ~1,050/s end to end, I/O and Parquet included (at `stream.defender_radius_m`
+= 30 m, raised for phase 4a on 16 Sep; at the original 20 m it was 158,463 frames):
 
 | | |
 |---|---|
-| culled (block nothing, exactly) | 87.9 % |
-| body unusable → Ω null, never 0 | 2.1 % |
-| ball inside a defender's body | 0.002 % (3 frames — far below the 2 % that would need a rethink) |
+| culled (block nothing, exactly) | 88.8 % |
+| body unusable → Ω null, never 0 | 1.9 % |
+| ball inside a defender's body | 0.001 % (3 frames — far below the 2 % that would need a rethink) |
 | Ω > 0 among usable frames | 6.9 % |
-| median Ω where Ω > 0 | 0.110 (p90 0.270, p99 0.665) |
-| median projected width | 0.80 m (p95 1.09 m) |
+| median Ω where Ω > 0 | 0.093 (p90 0.229, p99 0.583) |
+| median projected width | 0.79 m (p95 1.07 m) |
 
-So a defender near the ball blocks part of the goal mouth about one moment in fourteen, and when
-they do, a tenth of it is typical.
+So a defender within 30 m of the ball blocks part of the goal mouth about one moment in fourteen,
+and when they do, a tenth of it is typical.

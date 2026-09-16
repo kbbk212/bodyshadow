@@ -303,6 +303,101 @@ class Occlusion(_FiveHz):
         unique = ["match_id", "frame", "player_id"]
 
 
+class Passes(_Strict):
+    """One row per pass that survived the phase 4a filters (phase 4a).
+
+    `frame_event` is the provider's release frame on the 10 fps clock; `pose_frame_release` is the
+    refined release on the 25 fps pose clock and `frame_release` the nearest even tracking frame
+    (the 5 Hz grid the pose tables live on). Geometry columns are in the **normalised** frame: the
+    passing team attacks toward +x.
+    """
+
+    match_id: pl.Int32
+    pass_id: pl.String
+    possession_id: pl.Int32
+    period: pl.Int8 = pa.Field(isin=[1, 2])
+    frame_event: pl.Int32 = pa.Field(ge=0)
+    frame_release: pl.Int32 = pa.Field(ge=0)
+    pose_frame_release: pl.Int32 = pa.Field(ge=0)
+    release_refined: pl.Boolean
+    passer_id: pl.Int32
+    team_id: pl.Int32
+    receiver_id: pl.Int32
+    completed: pl.Int8 = pa.Field(isin=[0, 1])
+    outcome_raw: pl.Categorical
+    high_pass: pl.Boolean = pa.Field(nullable=True)
+    height_class: pl.Categorical
+    height_source: pl.Categorical
+    phase_type: pl.Categorical
+    length_m: pl.Float32 = pa.Field(ge=0)
+    v_pass_mps: pl.Float32 = pa.Field(nullable=True)
+    angle_to_goal: pl.Float32
+    origin_x_m: pl.Float32
+    origin_y_m: pl.Float32
+    n_def_in_lane: pl.Int8 = pa.Field(ge=0)
+    pressure_passer_m: pl.Float32 = pa.Field(nullable=True)
+    pressure_receiver_m: pl.Float32 = pa.Field(nullable=True)
+    xpass_sc: pl.Float32 = pa.Field(nullable=True)
+    is_pass_reception_matched: pl.Boolean = pa.Field(nullable=True)
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "pass_id"]
+
+
+class PassDefenderFeatures(_Strict):
+    """Every defending outfield player near a pass lane, with lane and body features (phase 4a).
+
+    Lane columns come from tracking only; body columns are null when the pose was unusable at the
+    release. `slot` is the model slot (0-based, nearest the lane first) or null for defenders that
+    were not selected.
+    """
+
+    match_id: pl.Int32
+    pass_id: pl.String
+    player_id: pl.Int32
+    slot: pl.Int8 = pa.Field(nullable=True)
+    along: pl.Float32 = pa.Field(nullable=True)
+    perp_dist_m: pl.Float32 = pa.Field(ge=0)
+    side: pl.Int8
+    t_ball_s: pl.Float32 = pa.Field(nullable=True)
+    t_def_s: pl.Float32 = pa.Field(nullable=True)
+    margin_s: pl.Float32 = pa.Field(nullable=True)
+    closing_mps: pl.Float32 = pa.Field(nullable=True)
+    in_lane: pl.Boolean
+    width_union_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    width_extent_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    width_full_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    cos_phi: pl.Float32 = pa.Field(nullable=True)
+    sin_phi: pl.Float32 = pa.Field(nullable=True)
+    body_usable: pl.Boolean
+    padded: pl.Boolean
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "pass_id", "player_id"]
+
+
+class PassModelTable(_Strict):
+    """The wide modelling table: one row per pass (phase 4a).
+
+    `strict = False`, uniquely among our schemas: the per-slot columns are named from
+    `passblock.defenders_per_pass`, so their number is a config choice, not a schema constant. The
+    pass-level columns below are fixed and checked; `scripts/build_pass_features.py` additionally
+    asserts that every expected slot column is present.
+    """
+
+    match_id: pl.Int32
+    pass_id: pl.String
+    possession_id: pl.Int32
+    completed: pl.Int8 = pa.Field(isin=[0, 1])
+    body_ok: pl.Boolean  # every real slot usable (a padded slot is nothing to measure)
+    body_ok_strict: pl.Boolean  # k real slots, all usable
+    n_padded: pl.Int8 = pa.Field(ge=0)
+
+    class Config(_Strict.Config):
+        strict = False
+        unique = ["match_id", "pass_id"]
+
+
 class BoneSamples(_FiveHz):
     """Phase 2 pass 1: bone lengths after error mask, ground anchoring and swap repair (5 Hz,
     in-radius defenders). `bone` indexes `anthropometry.segments` in file order."""
@@ -389,6 +484,9 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "height_samples": HeightSamples,
     "pose_coverage": PoseCoverage,
     "bone_cv": BoneCV,
+    "passes": Passes,
+    "pass_defender_features": PassDefenderFeatures,
+    "pass_model_table": PassModelTable,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

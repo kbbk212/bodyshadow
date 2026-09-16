@@ -100,6 +100,18 @@ def test_parallel_ray_offset():
     assert not ray_hits_capsules(o, d, L, caps_of([a], [b], [0.29]), 16)[0, 0]
 
 
+def test_near_parallel_converging_ray():
+    """Regression (hypothesis, 16 Sep): a ray converging on a bone at ~0.06 deg.
+
+    `delta = C - B^2` is lost to float32 cancellation, so the kernel takes its parallel branch; if
+    that branch just picked `s = 0` it would report the distance at the bone's *start* (19.5 mm)
+    instead of the true minimum near its end (16.5 mm).
+    """
+    o = (-51.48046875, 0.0, 0.0)
+    got = dist2(o, (-51.5, 19.0, 0.0), (-51.5, 0.0, 0.0), (-51.5, 3.0, 0.0))
+    assert got == pytest.approx(2.705e-4, rel=0.02)
+
+
 def test_parallel_non_overlapping():
     """Collinear but separated along the axis: the distance is endpoint to endpoint."""
     a, b = (12.0, 0.0, 1.0), (14.0, 0.0, 1.0)  # ray stops at x = 10
