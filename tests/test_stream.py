@@ -129,3 +129,80 @@ def test_owned_windows_are_disjoint(pose_cfg):
     seqs = convert.scan(pose_cfg.paths.derived_root, "sequences", [MATCH_ID]).collect()
     w = sequences.owned_windows(seqs)
     assert (w["own_start"].shift(-1).drop_nulls() > w["own_end"].head(w.height - 1)).all()
+
+
+def _write_pose_clean(cfg, sf) -> None:
+    """Write a `pose_clean` + `pose_coverage` chunk for the frames of one streamed sequence.
+
+    The fixture match is too synthetic to survive phase 2 cleaning, so the phase 2 output is
+    written directly here: this test is about the streaming branch, not about the cleaning.
+    """
+    from bodyshadow.io.schemas import PoseClean, PoseCoverage
+
+    kp_ids = [KP_ID[n] for n in ("neck", "midHip", "lHip", "rHip", "lShoulder", "rShoulder")]
+    frames = sf.frames[:4]
+    ff, pp, kk = np.meshgrid(frames, sf.player_ids, kp_ids, indexing="ij")
+    n = ff.size
+    rows = pl.DataFrame(
+        {
+            "match_id": pl.Series(np.full(n, MATCH_ID, np.int32)),
+            "frame": pl.Series(ff.ravel().astype(np.int32)),
+            "player_id": pl.Series(pp.ravel().astype(np.int32)),
+            "kp": pl.Series(kk.ravel().astype(np.int8)),
+            "x_cm": pl.Series(np.full(n, 100, np.int16)),
+            "y_cm": pl.Series(np.full(n, 200, np.int16)),
+            "z_cm": pl.Series(np.full(n, 90, np.int16)),
+            "p90_err_mm": pl.Series(np.full(n, 80, np.uint16)),
+            "flag_bone": pl.Series(np.zeros(n, np.uint8)),
+            "flag_swap": pl.Series(np.zeros(n, bool)),
+            "interpolated": pl.Series(np.zeros(n, bool)),
+            "ground_offset_cm": pl.Series(np.zeros(n, np.int16)),
+        }
+    )
+    cov_f, cov_p = np.meshgrid(frames, sf.player_ids, indexing="ij")
+    m = cov_f.size
+    coverage = pl.DataFrame(
+        {
+            "match_id": pl.Series(np.full(m, MATCH_ID, np.int32)),
+            "frame": pl.Series(cov_f.ravel().astype(np.int32)),
+            "player_id": pl.Series(cov_p.ravel().astype(np.int32)),
+            "x_cm": pl.Series(np.full(m, 100, np.int16)),
+            "y_cm": pl.Series(np.full(m, 200, np.int16)),
+            "attack_sign": pl.Series(np.ones(m, np.int8)),
+            "dist_ball_m": pl.Series(np.full(m, 5.0, np.float32)),
+            "has_joints": pl.Series(np.ones(m, bool)),
+            "core_raw_ok": pl.Series(np.ones(m, bool)),
+            "error_ok": pl.Series(np.ones(m, bool)),
+            "ground_ok": pl.Series(np.ones(m, bool)),
+            "bone_ok": pl.Series(np.ones(m, bool)),
+            "usable": pl.Series(np.arange(m) % 2 == 0),
+        }
+    )
+    root = cfg.paths.derived_root
+    ck.write_chunk(rows, ck.chunk_path(root, "pose_clean", MATCH_ID, sf.sequence_id), PoseClean)
+    ck.write_chunk(
+        coverage, ck.chunk_path(root, "pose_coverage", MATCH_ID, sf.sequence_id), PoseCoverage
+    )
+
+
+def test_iter_pose_clean_streams_the_phase_2_output(pose_cfg):
+    """`table="pose_clean"` yields the cleaned 5 Hz pose plus phase 2's own usability mask."""
+    for sf in stream.iter_by_sequence(pose_cfg, MATCH_ID):
+        _write_pose_clean(pose_cfg, sf)
+
+    seen = usable = 0
+    for sf in stream.iter_by_sequence(pose_cfg, MATCH_ID, table="pose_clean"):
+        assert sf.pose.shape[:2] == (sf.frames.size, sf.player_ids.size)
+        assert sf.usable is not None and sf.usable.shape == sf.pose.shape[:2]
+        assert sf.pose.dtype == np.float32
+        neck = sf.pose[:, :, sf.kp_names.index("neck")]
+        finite = np.isfinite(neck[..., 0])
+        assert np.allclose(neck[finite], [1.0, 2.0, 0.9])  # cm -> m, not flipped again
+        seen += int(finite.sum())
+        usable += int(sf.usable.sum())
+    assert seen > 0 and usable > 0
+
+
+def test_iter_pose_clean_rejects_other_rates(pose_cfg):
+    with pytest.raises(ValueError, match="only at 5 Hz"):
+        next(stream.iter_by_sequence(pose_cfg, MATCH_ID, table="pose_clean", subsample_hz=25))

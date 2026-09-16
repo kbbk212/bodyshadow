@@ -58,7 +58,7 @@ packages = ["src/bodyshadow"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]  # so tests can import the `scripts` package (CLI entrypoints)
+pythonpath = [".", "tests"]  # the `scripts` package (CLI entrypoints) and test helpers
 addopts = "--strict-markers"
 markers = [
   "bench: throughput benchmarks, excluded from the default run (make bench)",

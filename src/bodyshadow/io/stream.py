@@ -33,7 +33,9 @@ from bodyshadow.io.schemas import BALL_ID
 from bodyshadow.io.sequences import owned_windows
 from bodyshadow.runtime.memory import assert_available_ram
 
-TABLES = ("pose", "tracking")
+TABLES = ("pose", "tracking", "pose_clean")
+POSE_TABLES = ("pose", "pose_clean")
+POSE_CLEAN_HZ = 5  # phase 2 decimates to 5 Hz, keyed by the tracking frame
 CM_PER_M = 100.0
 MM_PER_M = 1000.0
 
@@ -57,6 +59,7 @@ class SequenceFrame:
     tracking: pl.DataFrame  # all players + ball (player_id = BALL_ID) at these instants, normalised
     ball: np.ndarray  # (F, 3) float32 metres, normalised
     ball_detected: np.ndarray  # (F,) bool
+    usable: np.ndarray | None = None  # (F, P) bool, `pose_clean` only: the phase 2 usability rule
 
 
 def _step(fps: int, hz: int, what: str) -> int:
@@ -139,13 +142,18 @@ def iter_by_sequence(
     """Yield one `SequenceFrame` per sequence of the match (needs `scripts.build_sequences`).
 
     `skip(match_id, sequence_id)` is checked before any I/O for that sequence. `table="tracking"`
-    streams 2D-only (pose/err have K = 0); `pose_clean` arrives with Phase 3.
+    streams 2D-only (pose/err have K = 0). `table="pose_clean"` streams the phase 2 output — 5 Hz,
+    already normalised and ground-anchored, so it is not flipped again — and fills `usable` with
+    that phase's own per-defender-frame rule from `pose_coverage`; the radius and phase predicates
+    were already applied when it was written.
     """
     if table not in TABLES:
         raise ValueError(f"table must be one of {TABLES}, got {table!r}")
-    if table == "pose" and match_id not in cfg.data.pose_match_ids:
+    if table in POSE_TABLES and match_id not in cfg.data.pose_match_ids:
         raise ValueError(f"match {match_id} has no pose (data.pose_match_ids)")
     hz = subsample_hz or int(cfg.stream.subsample_hz)
+    if table == "pose_clean" and hz != POSE_CLEAN_HZ:
+        raise ValueError(f"pose_clean exists only at {POSE_CLEAN_HZ} Hz, asked for {hz} Hz")
     pq = cfg.paths.parquet_root
 
     seqs = owned_windows(scan(cfg.paths.derived_root, "sequences", [match_id]).collect())
@@ -154,7 +162,7 @@ def iter_by_sequence(
     dirs = coords.raw_directions_from_table(meta)
     positions, native = positions_lazy(cfg, match_id, hz)
 
-    if table == "pose":
+    if table in POSE_TABLES:
         key = "pose_frame"
         step = _step(int(cfg.data.pose_fps), hz, "pose")
         if native == "frame" and step % 5:
@@ -219,7 +227,44 @@ def iter_by_sequence(
             npi = np.searchsorted(player_ids, near["player_id"].to_numpy())
             in_radius[nfi[nok], npi[nok]] = True
 
-        if table == "pose":
+        frames = instants * 2 // 5 if key == "pose_frame" else instants
+        pose_frames = instants if key == "pose_frame" else instants * 5 // 2
+        usable = None
+
+        if table == "pose_clean":
+            K = kp_keep.size
+            pose_arr = np.full((F, P, K, 3), np.nan, dtype=np.float32)
+            err = np.full((F, P, K), np.nan, dtype=np.float32)
+            usable = np.zeros((F, P), dtype=bool)
+            if P:
+                derived = cfg.paths.derived_root
+                frame_list, id_list = frames.tolist(), player_ids.tolist()
+                rows = (
+                    scan(derived, "pose_clean", [match_id])
+                    .filter(pl.col("frame").is_in(frame_list) & pl.col("player_id").is_in(id_list))
+                    .select("frame", "player_id", "kp", "x_cm", "y_cm", "z_cm", "p90_err_mm")
+                    .collect()
+                )
+                fi, ok = _index(frames.astype(np.int32), rows["frame"].to_numpy())
+                pi = np.searchsorted(player_ids, rows["player_id"].to_numpy())
+                ki = kp_lookup[rows["kp"].to_numpy()]
+                fi, pi, ki = fi[ok], pi[ok], ki[ok]
+                xyz = np.stack(
+                    [rows[c].to_numpy()[ok] for c in ("x_cm", "y_cm", "z_cm")], axis=1
+                ).astype(np.float32) / np.float32(CM_PER_M)
+                pose_arr[fi, pi, ki] = xyz  # already normalised and ground-anchored by phase 2
+                p90 = rows["p90_err_mm"].cast(pl.Float32).fill_null(np.nan).to_numpy()[ok]
+                err[fi, pi, ki] = p90 / np.float32(MM_PER_M)
+                cov = (
+                    scan(derived, "pose_coverage", [match_id])
+                    .filter(pl.col("frame").is_in(frame_list) & pl.col("player_id").is_in(id_list))
+                    .select("frame", "player_id", "usable")
+                    .collect()
+                )
+                ci, cok = _index(frames.astype(np.int32), cov["frame"].to_numpy())
+                cp = np.searchsorted(player_ids, cov["player_id"].to_numpy())
+                usable[ci[cok], cp[cok]] = cov["usable"].to_numpy()[cok]
+        elif table == "pose":
             K = kp_keep.size
             pose_arr = np.full((F, P, K, 3), np.nan, dtype=np.float32)
             err = np.full((F, P, K), np.nan, dtype=np.float32)
@@ -278,9 +323,6 @@ def iter_by_sequence(
             )
             .sort(key, "player_id")
         )
-        frames = instants * 2 // 5 if key == "pose_frame" else instants
-        pose_frames = instants if key == "pose_frame" else instants * 5 // 2
-
         yield SequenceFrame(
             match_id=match_id,
             sequence_id=sid,
@@ -299,4 +341,5 @@ def iter_by_sequence(
             tracking=context,
             ball=ball_arr,
             ball_detected=detected,
+            usable=usable,
         )

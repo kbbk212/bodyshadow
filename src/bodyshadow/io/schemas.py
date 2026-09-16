@@ -280,15 +280,20 @@ class PlayerBoneMedians(_Strict):
 
 
 class Occlusion(_FiveHz):
-    """Per defender at 5 Hz: goal-grid occlusion from the ball's viewpoint (phase 3c)."""
+    """Per defender at 5 Hz: goal-grid occlusion from the ball's viewpoint (phase 3c).
+
+    The four geometry columns are **null when the body was not usable** (phase 2 rule) or when the
+    ball was inside it — a body we could not see is not a body that blocks nothing. A defender the
+    cull proved to block nothing has `omega = 0` and `culled = true`.
+    """
 
     match_id: pl.Int32
     frame: pl.Int32 = pa.Field(ge=0)
     player_id: pl.Int32
-    omega: pl.Float32
-    omega_uniform: pl.Float32
-    blocked_sr: pl.Float32
-    projected_width_m: pl.Float32
+    omega: pl.Float32 = pa.Field(nullable=True, ge=0, le=1)
+    omega_uniform: pl.Float32 = pa.Field(nullable=True, ge=0, le=1)
+    blocked_sr: pl.Float32 = pa.Field(nullable=True, ge=0)
+    projected_width_m: pl.Float32 = pa.Field(nullable=True, ge=0)
     facing_cos: pl.Float32 = pa.Field(nullable=True)
     facing_sin: pl.Float32 = pa.Field(nullable=True)
     ball_inside: pl.Boolean
