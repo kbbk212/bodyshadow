@@ -140,6 +140,9 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "bootstrap_reps",
             "use_skillcorner_xpass",
             "mde_sim_reps",
+            "mde_betas",
+            "mde_bootstrap_reps",
+            "mde_power",
             "min_passes_for_ranking",
             "seed",
         }

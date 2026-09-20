@@ -23,6 +23,9 @@ cv: {headline: possession_id, transfer: match_id, n_splits: 5}   # 2 pose matche
 bootstrap_cluster: possession_id  # stratified by match_id
 bootstrap_reps: 1000
 use_skillcorner_xpass: true       # reference rows with player_targeted_xpass_completion
-mde_sim_reps: 200                 # synthetic replicates for the minimum-detectable-effect estimate (4b)
+mde_sim_reps: 150                 # synthetic replicates for the minimum-detectable-effect estimate (4b)
+mde_betas: [0.0, 2.0, 4.0, 8.0, 16.0, 32.0]   # planted body effects swept for the MDE (logit per m of gap_body)
+mde_bootstrap_reps: 300           # CI reps inside one MDE replicate (the outer loop supplies the power)
+mde_power: 0.8                    # a planted effect is detectable when >= this share of replicates find it
 min_passes_for_ranking: 30
 seed: 7
