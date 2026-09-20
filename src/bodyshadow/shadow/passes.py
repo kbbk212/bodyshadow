@@ -28,6 +28,7 @@ POSE_PER_TRACKING = 2.5  # 25 fps pose clock vs the 10 fps event/tracking clock
 FLIGHT_SHARE = 0.6  # ball z is read over the first 60 % of the flight for the lofted test
 V_PASS_WINDOW_S = 0.2  # median ball speed over this window after release
 MIN_V_PASS_MPS = 1.0  # below this the "pass" is a touch: keep the row, flag the speed as unusable
+MAX_FLIGHT_S = 3.0  # a 60 m pass at 20 m/s; caps the flight window when the speed is unusable
 
 
 @dataclass(frozen=True)
@@ -181,15 +182,36 @@ def pass_speed(ball_xy: np.ndarray, pose_fps: int) -> float:
     return float(np.median(step))
 
 
-def height_class(high_pass: bool | None, ball_z: np.ndarray | None, cfg: Config) -> tuple[str, str]:
-    """`(height_class, height_source)`: the event flag first, then ball z, then the default.
+def flight_window(after: np.ndarray, length_m: float, v_pass: float, fps: int) -> np.ndarray:
+    """The ball rows covering this pass's flight, from `after` (the ball for the rest of the half).
 
-    Phase 0 q02: `high_pass` is null for about a fifth of passes, and the ball carries z, so those
-    fall back to the measured flight; where z is missing too the pass is called `ground` (the
-    majority class) and the source is recorded so the share can be reported.
+    Without this bound, "the ball's peak height during the flight" silently becomes "the ball's
+    peak height during the remainder of the match", which is over a crossbar sooner or later for
+    every pass. The flight lasts about `length / speed`; where the speed is unusable we fall back
+    to `MAX_FLIGHT_S`, and we always keep at least two frames so a speed can still be taken.
     """
-    if high_pass is not None:
-        return ("lofted" if high_pass else "ground"), "event"
+    if np.isfinite(v_pass) and v_pass > MIN_V_PASS_MPS:
+        seconds = min(length_m / v_pass, MAX_FLIGHT_S)
+    else:
+        seconds = MAX_FLIGHT_S
+    return after[: max(int(np.ceil(seconds * fps)), 2)]
+
+
+def height_class(high_pass: bool | None, ball_z: np.ndarray | None, cfg: Config) -> tuple[str, str]:
+    """`(height_class, height_source)` from the **measured ball flight**, never the event flag.
+
+    The provider's `high_pass` flag is outcome-conditioned and must not be used (found 20 Sep 2026,
+    phase 4b): it is set on 1,447 of 1,523 successful passes and on **none** of the 313
+    unsuccessful ones, so "`high_pass` is not null" is very nearly the completion label. Reading it
+    would leak the answer into the model, and — worse — into `height_band`, which decides the
+    height window the defender's body is measured in, confounding the body measurement itself with
+    the outcome.
+
+    So the class comes from the tracked ball's own z over the early flight, which exists for every
+    pass either way. `high_pass` is accepted only to be ignored, and is kept in `passes` as a
+    reported column. Where z is missing the pass is called `ground` (the majority class) and the
+    source is recorded so the share can be reported.
+    """
     if ball_z is not None and ball_z.size and np.isfinite(ball_z).any():
         window = ball_z[: max(int(np.ceil(ball_z.size * FLIGHT_SHARE)), 1)]
         peak = float(np.nanmax(window))

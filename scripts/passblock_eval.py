@@ -40,6 +40,12 @@ N_BINS = 10
 # skill's chroma floor, so the baseline takes the blue slot and the body-aware model the orange.
 SURFACE, INK, INK_2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9"
 BASE_C, BODY_C = "#2a78d6", "#eb6834"
+# Lane distance is an ordered quantity, so it takes a sequential single-hue ramp rather than
+# categorical hues - which would also collide with the two series colours above. Validated
+# light-to-dark with the dataviz --ordinal checks.
+DISTANCE_RAMP = ("#84b3e6", "#4a86cf", "#215ba3", "#0d3260")
+MIN_PP_SPAN = 10.0  # the partial-dependence axis never zooms tighter than this, or a sub-point
+# effect would be drawn as though it were a large one
 # Orientation classes for the effect table: |cos phi| near 1 is a defender square to the lane.
 SQUARE_MIN_COS = 0.8
 SIDE_ON_MAX_COS = 0.35
@@ -47,6 +53,9 @@ PD_DISTANCES_M = (0.5, 1.0, 2.0, 3.0)
 DIST_BREAKS_M = (0.5, 1.0, 2.0, 3.0, 5.0)
 DIST_LABELS = ("0-0.5 m", "0.5-1 m", "1-2 m", "2-3 m", "3-5 m", "5 m+")
 CM_PER_M = 100.0
+STRIP_BINS = 40  # prediction-distribution strip under the reliability curve
+EXPOSURE_POINTS = [50, 100, 200, 400, 800]  # defender-passes averaged, for the reliability curve
+MAX_SAYABLE_PP = 50.0  # above this the linear pp restatement of beta1 has left reality
 K_ARM_NOTE = "needs build_pass_features rebuilt at that k; not run"
 DENSE_ARM_NOTE = "needs a second feature build at stream.subsample_hz 25; not run"
 
@@ -112,12 +121,11 @@ def robustness(table: pl.DataFrame, cfg: Config, dense_root: Path | None) -> lis
         rows.append(delta_row(evaluate.out_of_fold(subset, cfg, **kw), cfg, label, note))
 
     arm("(a) reception-matched passes only", table.filter(pl.col("is_pass_reception_matched")))
+    # (b) was "ground passes with an event height flag"; the flag is outcome-conditioned and no
+    # longer read (plan deviation D1), so the arm is ground passes by measured ball height.
     arm(
-        "(b) ground passes with an event height flag",
-        table.filter(
-            (pl.col("height_class").cast(pl.String) == "ground")
-            & (pl.col("height_source").cast(pl.String) == "event")
-        ),
+        "(b) ground passes only (height from the tracked ball)",
+        table.filter(pl.col("height_class").cast(pl.String) == "ground"),
     )
     arm("(c) XGBoost instead of logistic", table, kind="xgboost")
     for k in (2, 4):
@@ -255,6 +263,81 @@ def partial_dependence(table: pl.DataFrame, cfg: Config, width_m: float) -> pl.D
     return pl.DataFrame(rows)
 
 
+def repeatability(per_def: pl.DataFrame, cfg: Config) -> tuple[pl.DataFrame, dict]:
+    """Is projected body width a property of the *player* or of the *moment*?
+
+    A one-way random-effects ICC on `width_union_m`, players as the grouping factor. This is the
+    question the project's stated purpose turns on: a defender metric has to be about the defender.
+    A low single-observation ICC does not kill the metric — averaging over exposures raises the
+    reliability of a player's mean by the Spearman-Brown relation — so the table reports what
+    reliability each exposure count buys. Phase 7 owns the proper version of this (split-half,
+    across matches, with position covariates); this is the early read.
+    """
+    usable = per_def.filter(pl.col("width_union_m").is_not_null())
+    grouped = (
+        usable.group_by("player_id")
+        .agg(
+            pl.len().alias("n"),
+            pl.col("width_union_m").mean().alias("mean"),
+            pl.col("width_union_m").var().alias("var"),
+        )
+        .filter(pl.col("n") >= int(cfg.passblock.min_passes_for_ranking))
+    )
+    k, total = grouped.height, int(grouped["n"].sum())
+    if k < 2:
+        return pl.DataFrame(), {"icc": float("nan"), "players": k}
+
+    n = grouped["n"].to_numpy().astype(np.float64)
+    grand = float((grouped["mean"].to_numpy() * n).sum() / total)
+    ms_between = float((n * (grouped["mean"].to_numpy() - grand) ** 2).sum() / (k - 1))
+    ms_within = float(((n - 1) * grouped["var"].to_numpy()).sum() / (total - k))
+    n0 = float((total - (n**2).sum() / total) / (k - 1))
+    icc = (ms_between - ms_within) / (ms_between + (n0 - 1) * ms_within)
+
+    curve = pl.DataFrame({"exposures": EXPOSURE_POINTS}).with_columns(
+        (pl.col("exposures") * icc / (1.0 + (pl.col("exposures") - 1) * icc)).alias("reliability")
+    )
+    stats = {
+        "icc": float(icc),
+        "players": k,
+        "defender_passes": total,
+        "mean_width_m": grand,
+        "sd_between_m": float(np.sqrt(max(ms_between - ms_within, 0.0) / n0)),
+        "sd_within_m": float(np.sqrt(ms_within)),
+        "median_exposures": float(np.median(n)),
+        "min_exposures": float(n.min()),
+        "exposures_for_0_8": float(0.8 / 0.2 * (1.0 - icc) / icc) if icc > 0 else float("inf"),
+    }
+    return curve, stats
+
+
+def repeatability_markdown(curve: pl.DataFrame, stats: dict) -> str:
+    if not np.isfinite(stats.get("icc", float("nan"))):
+        return "Too few defenders above the exposure threshold to estimate repeatability.\n"
+    lines = [
+        f"One-way ICC of projected lane width over {stats['players']} defenders with at least "
+        f"{stats['min_exposures']:.0f} defender-passes each "
+        f"({stats['defender_passes']:,} in total):\n\n",
+        "| between-player SD | within-player SD | ICC (single observation) |\n|---|---|---|\n",
+        f"| {stats['sd_between_m'] * CM_PER_M:.1f} cm | "
+        f"{stats['sd_within_m'] * CM_PER_M:.1f} cm | **{stats['icc']:.3f}** |\n\n",
+        "At a single instant the width a defender projects across a pass lane is almost entirely "
+        "a property of the situation, not of the player. A player *average* is a different "
+        "quantity, and averaging beats the noise down:\n\n",
+        "| defender-passes averaged | reliability of the player mean |\n|---|---|\n",
+    ]
+    for row in curve.iter_rows(named=True):
+        lines.append(f"| {row['exposures']} | {row['reliability']:.2f} |\n")
+    lines.append(
+        f"\nThe median defender here has {stats['median_exposures']:.0f} exposures across the two "
+        f"matches. Reaching a reliability of 0.8 needs about "
+        f"{stats['exposures_for_0_8']:.0f} - roughly {stats['exposures_for_0_8'] / 90:.0f} matches "
+        "of exposure per defender, which only the phase 6 surrogate (all 20 matches, no pose "
+        "required) can supply.\n"
+    )
+    return "".join(lines)
+
+
 def ranking(per_def: pl.DataFrame, cfg: Config, width_m: float) -> pl.DataFrame:
     """Plan step 17: per defender, the mean lane blocked beyond the point-player constant."""
     return (
@@ -314,8 +397,10 @@ def calibration_figure(oof: pl.DataFrame, cfg: Config, path: Path) -> None:
         ax.fill_between(x, curve["y_lo"], curve["y_hi"], color=colour, alpha=0.16, linewidth=0)
         ax.plot(x, curve["y_mean"], color=colour, linewidth=2, marker=marker, markersize=5,
                 markeredgecolor=SURFACE, markeredgewidth=1.2, label=label, zorder=3)  # fmt: skip
-        ax_n.plot(x, curve["n"], color=colour, linewidth=2, marker=marker, markersize=4,
-                  markeredgecolor=SURFACE, markeredgewidth=1.0)  # fmt: skip
+        # The lower strip shows where each model *puts* its predictions, not the bin counts:
+        # bins are formed by rank, so every bin holds the same number of passes by construction.
+        ax_n.hist(oof[col].to_numpy(), bins=STRIP_BINS, range=(0.0, 1.0), color=colour,
+                  alpha=0.55, linewidth=0)  # fmt: skip
     lo = min(float(bands["p_base"]["p_mean"].min()), float(bands["p_body"]["p_mean"].min()))
     ax.set_xlim(max(0.0, lo - 0.05), 1.0)
     ax.set_ylim(0.0, 1.02)
@@ -327,8 +412,9 @@ def calibration_figure(oof: pl.DataFrame, cfg: Config, path: Path) -> None:
     legend = ax.legend(frameon=False, fontsize=9, loc="upper left")
     for text in legend.get_texts():
         text.set_color(INK_2)
-    ax_n.set_ylabel("passes in bin", color=INK_2, fontsize=9)
-    ax_n.set_xlabel("predicted P(pass completed), decile bins", color=INK_2, fontsize=9)
+    ax_n.set_ylabel("passes", color=INK_2, fontsize=9)
+    ax_n.set_xlabel("predicted P(pass completed) - curve on decile bins", color=INK_2,
+                    fontsize=9)  # fmt: skip
     for a in (ax, ax_n):
         style(a)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -355,12 +441,17 @@ def effect_figure(by_distance: pl.DataFrame, pd_curve: pl.DataFrame, path: Path,
     ax_l.set_xlabel("distance from the pass lane", color=INK_2, fontsize=9)
     ax_l.tick_params(axis="x", rotation=20)
 
-    for dist, colour in zip(PD_DISTANCES_M, (BODY_C, BASE_C, "#1baf7a", MUTED), strict=False):
+    for dist, colour in zip(PD_DISTANCES_M, DISTANCE_RAMP, strict=False):
         sub = pd_curve.filter(pl.col("perp_dist_m") == dist).sort("width_m")
         ax_r.plot(sub["width_m"] * CM_PER_M, sub["p"] * 100.0, color=colour, linewidth=2,
                   label=f"{dist:g} m from the lane")  # fmt: skip
     ax_r.set_title("Fitted completion probability vs body width", color=INK, fontsize=11,
                    loc="left", pad=10)  # fmt: skip
+    # Keep at least MIN_PP_SPAN on the axis: the finding is that this effect is small, and an
+    # auto-scaled axis would draw half a percentage point as a cliff.
+    lo_pp, hi_pp = float(pd_curve["p"].min()) * 100.0, float(pd_curve["p"].max()) * 100.0
+    mid, span = (lo_pp + hi_pp) / 2.0, max(hi_pp - lo_pp, MIN_PP_SPAN)
+    ax_r.set_ylim(max(mid - span * 0.6, 0.0), min(mid + span * 0.6, 100.0))
     ax_r.set_ylabel("P(pass completed), %", color=INK_2, fontsize=9)
     ax_r.set_xlabel("measured projected body width, cm (p10 to p90)", color=INK_2, fontsize=9)
     legend = ax_r.legend(frameon=False, fontsize=8, loc="best")
@@ -386,11 +477,19 @@ def result_sentence(head: dict, transfer: pl.DataFrame, extra: pl.DataFrame, mde
     n, lo, hi, delta = head["n"], head["lo"], head["hi"], head["delta"]
     band = extra.filter(pl.col("orientation") == "all")
     p10, p90 = float(band["p10_cm"][0]), float(band["p90_cm"][0])
-    mde_txt = (
-        f"the design could detect a planted effect of {mde['mde_pp']:.1f} percentage points"
-        if mde and np.isfinite(mde.get("mde_pp", float("nan")))
-        else "no planted effect in the tested range reached 80 % power"
-    )
+    # The pp restatement is a local linear approximation, so it stops meaning anything once it
+    # leaves the range a probability can occupy - which at this N it does. Say that, rather than
+    # printing "an effect of 138 percentage points" as though it were a quantity.
+    mde_pp = mde.get("mde_pp", float("nan")) if mde else float("nan")
+    if np.isfinite(mde_pp) and mde_pp < MAX_SAYABLE_PP:
+        mde_txt = f"the design could detect an effect of {mde_pp:.0f} percentage points"
+    elif mde:
+        mde_txt = (
+            "the design could only detect an effect larger than the whole range a completion "
+            "probability can occupy, so it could not have found a real one"
+        )
+    else:
+        mde_txt = "the minimum detectable effect has not been simulated"
     if wins:
         return (
             f"Across {n} passes in two matches, adding each defender's measured body width and "
@@ -400,9 +499,9 @@ def result_sentence(head: dict, transfer: pl.DataFrame, extra: pl.DataFrame, mde
         )
     direction = "did not improve" if delta >= 0 or hi >= 0 else "improved only within one scheme"
     return (
-        f"Defenders' bodies block between {p10:+.0f} and {p90:+.0f} cm more lane than the "
-        f"point-player assumption (p10-p90 of the slot-1 distribution), yet adding measured body "
-        f"width and orientation to a pass model {direction} out-of-sample prediction over "
+        f"Defenders' bodies cover between {p10:+.0f} and {p90:+.0f} cm of lane relative to the "
+        f"tuned point-player constant (p10-p90 of the slot-1 distribution), yet adding measured "
+        f"body width and orientation to a pass model {direction} out-of-sample prediction over "
         f"{n} passes (delta log-loss {delta:+.4f}, 95 % CI {lo:+.4f} to {hi:+.4f}; {mde_txt}) - "
         f"distance and timing dominate pass outcomes at this sample size."
     )
@@ -476,7 +575,8 @@ def write_report(path: Path, ctx: dict) -> None:
             {"mean_cm": 1, "p10_cm": 1, "p90_cm": 1},
         ),  # fmt: skip
         "\n## 7. What the difference is worth\n\n" + ctx["pd_md"],
-        "\n## 8. Figures\n\n",
+        "\n## 8. Is this a *player* measurement?\n\n" + ctx["repeat_md"],
+        "\n## 9. Figures\n\n",
         "![calibration](figures/phase4_calibration.png)\n\n",
         "![effect](figures/phase4_effect.png)\n",
     ]
@@ -494,15 +594,27 @@ def mde_markdown(mde: dict | None) -> str:
         "|---|---|---|---|\n",
     ]
     for beta in sorted(mde["power"], key=float):
+        pp = mde["pp_per_beta"][beta]
+        shown = f"{pp:.1f}" if pp < MAX_SAYABLE_PP else f"{pp:.0f} (beyond the possible range)"
         lines.append(
-            f"| {float(beta):.2f} | {mde['pp_per_beta'][beta]:.1f} | "
+            f"| {float(beta):.2f} | {shown} | "
             f"{mde['power'][beta]:.2f} | {mde['delta'][beta]:+.4f} |\n"
         )
-    tail = (
-        f" ({mde['mde_pp']:.1f} pp between a p10- and a p90-wide defender)."
-        if np.isfinite(mde.get("mde_pp", float("nan")))
-        else " - not reached anywhere in the tested range."
+    lines.append(
+        "\nThe percentage-point column is a local linear restatement of `beta1`, so it stops being "
+        "a quantity once it leaves the range a probability can occupy. That it does so before the "
+        "design reaches 80 % power **is** the finding.\n"
     )
+    mde_pp = mde.get("mde_pp", float("nan"))
+    if not np.isfinite(mde_pp):
+        tail = " - not reached anywhere in the tested range."
+    elif mde_pp < MAX_SAYABLE_PP:
+        tail = f" ({mde_pp:.0f} pp between a p10- and a p90-wide defender)."
+    else:
+        tail = (
+            " - an effect larger than the whole range a completion probability can occupy, so no"
+            " real body effect could have been found at this sample size."
+        )
     power = float(mde["target_power"])
     lines.append(f"\n**MDE at {power:.0%} power: beta1 = {mde['mde']}{tail}**\n")
     return "".join(lines)
@@ -568,6 +680,7 @@ def main(
     extra = width_vs_constant(per_def, width_m)
     by_distance = extra_lane_by_distance(per_def, width_m)
     pd_curve = partial_dependence(table, cfg, width_m)
+    repeat_curve, repeat_stats = repeatability(per_def, cfg)
     ranks = ranking(per_def, cfg, width_m)
     ranks.write_parquet(out / "ranking.parquet")
 
@@ -591,6 +704,7 @@ def main(
             "extra": extra,
             "by_distance": by_distance,
             "pd_md": pd_markdown(pd_curve),
+            "repeat_md": repeatability_markdown(repeat_curve, repeat_stats),
             "mde_md": mde_markdown(mde),
             "width_m": width_m,
             "widths": sorted(set(oof["fixed_width_m"].to_list())),
@@ -607,6 +721,7 @@ def main(
                 "placebo": placebo.to_dicts(),
                 "robustness": arms.to_dicts(),
                 "fixed_width_m": width_m,
+                "repeatability": repeat_stats,
                 "seconds": round(time.perf_counter() - t0, 1),
             },
             indent=2,

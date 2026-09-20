@@ -48,8 +48,11 @@ PASS_FEATURES: list[str] = [
     "n_def_in_lane",
     "pressure_passer_m",
     "pressure_receiver_m",
-    "is_lofted",
 ]
+# `is_lofted` is deliberately NOT a model feature. Pass height is derived from the tracked ball's
+# own flight, which for an intercepted pass is partly a picture of the interception; it is needed
+# to choose the height band the body is measured in, not to predict the outcome. Keeping it out
+# costs a little context and removes a whole class of leak. See the plan's Deviations section.
 BASE_SLOT_FEATURES = ("gap_base", "along", "margin", "closing_mps")
 BODY_SLOT_FEATURES = ("gap_body", "along", "margin", "closing_mps", "cos_phi", "sin_phi")
 SPLINE_PREFIXES = ("gap_base", "gap_body", "margin")

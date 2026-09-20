@@ -140,9 +140,10 @@ def render(cfg: Config) -> str:
         "",
         f"**{model.height:,} passes** enter the modelling table, completion "
         f"{float(model['completed'].mean()):.1%}. The release frame was refined on the 25 fps ball "
-        f"for {float(passes['release_refined'].mean()):.1%} of them; the pass height came from the "
-        f"event flag for {float((passes['height_source'] == 'event').mean()):.1%} and from the "
-        "measured ball `z` for the rest.",
+        f"for {float(passes['release_refined'].mean()):.1%} of them. The pass height comes from "
+        f"the tracked ball's own flight for {float((passes['height_source'] == 'ball_z').mean()):.1%}"  # noqa: E501
+        " of them and defaults to `ground` for the rest; the provider's `high_pass` flag is never "
+        "read, because it is set only on completed passes (phase 4b deviation D1).",
         "",
         "## 2. How many passes have a usable body",
         "",

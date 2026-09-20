@@ -26,15 +26,23 @@ from bodyshadow.config import Config, load_config
 from bodyshadow.io.convert import scan
 from bodyshadow.metrics import scoring
 from bodyshadow.runtime.logging import log_stage
+from bodyshadow.shadow import evaluate
 from bodyshadow.synth.passes import planted_gap_swing_m
 
 app = typer.Typer(add_completion=False)
 
 
 def comparison_set(cfg: Config) -> pl.DataFrame:
-    """The passes phase 4b compares on: every real lane slot has a usable body."""
+    """The passes phase 4b compares on: every real lane slot has a usable body.
+
+    Possession ids are made match-unique here for the same reason the evaluation does it: the
+    simulation has to reproduce the *real* cluster structure, and possession ids collide between
+    the two fixtures (389 distinct possessions, not the 311 the raw column suggests).
+    """
     ids = [int(m) for m in cfg.data.pose_match_ids]
-    return scan(cfg.paths.derived_root, "pass_model_table", ids).filter(pl.col("body_ok")).collect()
+    scanned = scan(cfg.paths.derived_root, "pass_model_table", ids)
+    table = scanned.filter(pl.col("body_ok")).collect()
+    return evaluate.with_unique_possessions(table, cfg)
 
 
 @app.command()

@@ -158,13 +158,34 @@ def test_pass_speed_is_the_median_step():
 # --- height class
 
 
-def test_height_class_prefers_event_flag(tmp_cfg):
+def test_height_class_ignores_the_event_flag(tmp_cfg):
+    """The provider's `high_pass` is set only on completed passes, so reading it would leak the
+    outcome into the model *and* into the height band the body is measured in (phase 4b, D1)."""
     high_z = np.array([3.0, 3.0, 3.0], dtype=np.float32)
-    assert pz.height_class(False, high_z, tmp_cfg) == ("ground", "event")
-    assert pz.height_class(True, None, tmp_cfg) == ("lofted", "event")
+    low_z = np.array([0.1, 0.1, 0.1], dtype=np.float32)
+    assert pz.height_class(False, high_z, tmp_cfg) == ("lofted", "ball_z")
+    assert pz.height_class(True, low_z, tmp_cfg) == ("ground", "ball_z")
+    assert pz.height_class(True, None, tmp_cfg) == ("ground", "default")
 
 
-def test_height_class_falls_back_to_ball_z(tmp_cfg):
+def test_flight_window_bounds_the_ball_to_this_pass(tmp_cfg):
+    """`after` is the ball for the rest of the half; without a bound, every pass looks lofted."""
+    after = np.zeros((500, 3), dtype=np.float32)
+    after[100:, 2] = 4.0  # a corner, a goal kick, anything later in the match
+    flight = pz.flight_window(after, length_m=10.0, v_pass=10.0, fps=25)
+    assert flight.shape[0] == 25  # 10 m at 10 m/s = 1 s
+    assert pz.height_class(None, flight[:, 2], tmp_cfg) == ("ground", "ball_z")
+    assert pz.height_class(None, after[:, 2], tmp_cfg) == ("lofted", "ball_z")  # the bug it fixes
+
+
+def test_flight_window_caps_an_unusable_speed(tmp_cfg):
+    after = np.zeros((500, 3), dtype=np.float32)
+    assert pz.flight_window(after, 10.0, float("nan"), 25).shape[0] == 75  # MAX_FLIGHT_S = 3 s
+    assert pz.flight_window(after, 60.0, 0.5, 25).shape[0] == 75  # below MIN_V_PASS_MPS
+    assert pz.flight_window(after, 0.0, 20.0, 25).shape[0] == 2  # never fewer than two frames
+
+
+def test_height_class_reads_the_measured_flight(tmp_cfg):
     flight = np.array([0.1, 0.4, 1.8, 1.2, 0.3], dtype=np.float32)
     assert pz.height_class(None, flight, tmp_cfg) == ("lofted", "ball_z")
     assert pz.height_class(None, flight * 0.1, tmp_cfg) == ("ground", "ball_z")

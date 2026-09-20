@@ -229,7 +229,52 @@ temptation arises, it goes in section 9 and **both** results are reported.
 
 ## 10. Deviations
 
-*None yet. Each entry names the change, the reason, and reports the result both ways.*
+### D1 — `high_pass` is outcome-conditioned; pass height now comes from the ball, and `is_lofted` is not a model feature (20 Sep 2026)
+
+**Found** on the first real-data run, by the absolute numbers rather than by the comparison: the
+baseline reached ROC-AUC 0.947 and log-loss 0.2262, beating SkillCorner's own `xpass_sc` (0.3082)
+on the same rows. Published pass models sit near 0.78 AUC. That is not a good model, it is a leak.
+
+**Cause.** SkillCorner sets the `high_pass` flag on 1,447 of 1,523 successful passes and on **none**
+of the 313 unsuccessful ones. In the 649-pass comparison set, every pass with a non-null flag was
+completed and the rest completed 16 % of the time, so `height_source == "event"` *was* the label.
+An ablation confirmed it: `is_lofted` alone scored 0.185 log-loss / 0.933 AUC, better than all
+other features together.
+
+This contaminated two places, and the second is the worse one:
+
+1. `is_lofted` as a model feature — leaked the answer into both models equally.
+2. **`height_band`** — the height window the defender's body is measured in. Incomplete passes were
+   being measured in the 2.2 m lofted band and completed ones in the 0.6 m ground band, so
+   `width_union` itself was confounded with the outcome. The body-aware model did not win, so this
+   did not manufacture a positive result; it could have.
+
+**Changes.** `shadow/passes.height_class` now derives the class from the tracked ball's own flight
+and never reads `high_pass` (which stays in the `passes` table as a reported column). A second,
+latent bug surfaced once the flag was gone: `height_class` was handed the ball for *the rest of the
+half* and took 60 % of that, so 648 of 649 passes came back "lofted". `shadow/passes.flight_window`
+now bounds the window to `length / speed`, capped at 3 s. Phase 4a's features were rebuilt and the
+whole of Phase 4b re-run. `is_lofted` is **not** restored as a model feature: pass height is still
+measured partly after the release, and it is needed for the height band, not for prediction.
+
+**Both ways.** The contaminated run is not reported as a result, because its baseline was reading
+the label. For the record it gave `Δ log-loss = +0.0099` (95 % CI −0.0034 to +0.0246) — a null, the
+same direction as the corrected run below. The leak inflated *both* models equally and did not
+change the sign of the comparison.
+
+### D2 — `possession_id` made match-unique in the MDE simulation too (20 Sep 2026)
+
+The first MDE run resampled 311 possession clusters, the count the raw column gives. Possession ids
+are numbered per match, so the true count is 389. The simulation was re-run with the corrected
+structure. Fewer, larger clusters make the interval wider, so the first run was if anything
+conservative; the conclusion did not move.
+
+### D3 — figure palette (presentation only)
+
+The plan asked for "baseline grey, body-aware accent". A grey series fails the `dataviz` skill's
+chroma floor for a data mark, so the figures use the project's validated categorical pair —
+baseline blue `#2a78d6`, body-aware orange `#eb6834` — with different markers as secondary
+encoding. No analysis consequence.
 
 ---
 

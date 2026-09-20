@@ -105,6 +105,7 @@ def test_report_and_figures_are_written(tmp_path, table, per_def, cfg):
             "extra": extra,
             "by_distance": by_distance,
             "pd_md": pe.pd_markdown(pd_curve),
+            "repeat_md": pe.repeatability_markdown(*pe.repeatability(per_def, cfg)),
             "mde_md": pe.mde_markdown(None),
             "width_m": 0.5,
             "widths": [0.5],
@@ -127,3 +128,34 @@ def test_result_sentence_switches_on_the_decision_rule(per_def):
     assert "did not improve" in pe.result_sentence(null, transfer_neg, extra, {})
     # a CI below zero is not enough on its own: both transfer folds must agree
     assert "lowered out-of-sample" not in pe.result_sentence(win, transfer_mixed, extra, {})
+
+
+def widths_by_player(player_sd: float, within_sd: float, seed: int = 0) -> pl.DataFrame:
+    """A per-defender frame with a known split of variance between player and moment."""
+    rng = np.random.default_rng(seed)
+    players = np.repeat(np.arange(20), 60)
+    trait = rng.normal(0.65, player_sd, 20)[players]
+    return pl.DataFrame(
+        {
+            "player_id": players.astype(np.int32),
+            "width_union_m": (trait + rng.normal(0, within_sd, players.size)).astype(np.float32),
+            "perp_dist_m": rng.uniform(0.5, 6.0, players.size).astype(np.float32),
+        }
+    )
+
+
+def test_repeatability_separates_player_from_situation(cfg):
+    """The ICC must track the thing it claims to measure, both ways."""
+    _, same = pe.repeatability(widths_by_player(player_sd=0.001, within_sd=0.2), cfg)
+    assert same["icc"] < 0.05  # every defender alike: all variance is the moment
+
+    curve, distinct = pe.repeatability(widths_by_player(player_sd=0.25, within_sd=0.05), cfg)
+    assert distinct["icc"] > 0.9  # defenders differ, moments do not
+    assert curve["reliability"].is_sorted()  # averaging more exposures can only help
+    assert distinct["sd_between_m"] > distinct["sd_within_m"]
+
+
+def test_repeatability_needs_two_qualifying_players(cfg):
+    thin = widths_by_player(0.1, 0.1).filter(pl.col("player_id") == 0)
+    curve, stats = pe.repeatability(thin, cfg)
+    assert curve.is_empty() and np.isnan(stats["icc"])

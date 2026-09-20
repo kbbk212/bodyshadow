@@ -208,7 +208,8 @@ def build_match(cfg: Config, match_id: int, with_body: bool) -> dict:
 
         after = ball_xyz[np.searchsorted(ball_frames, pose_release) :]
         v_pass = pz.pass_speed(after[:, :2], fps)
-        height, height_source = pz.height_class(row["high_pass"], after[:, 2], cfg)
+        flight = pz.flight_window(after, length, v_pass, fps)
+        height, height_source = pz.height_class(row["high_pass"], flight[:, 2], cfg)
         usable_speed = np.isfinite(v_pass) and v_pass > pz.MIN_V_PASS_MPS
         lane = Lane.between(ball_xy, rcv_xy, v_pass if usable_speed else np.nan)
 
