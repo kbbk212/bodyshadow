@@ -154,6 +154,11 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "max_shot_distance_m",
             "keeper",
             "per90_minutes_basis",
+            "min_rank_exposure_s",
+            "joint_jitter",
+            "jitter_draw",
+            "seed",
+            "close_range_dv",
             "sensitivity",
         }
     ),

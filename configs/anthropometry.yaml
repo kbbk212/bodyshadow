@@ -27,4 +27,9 @@ canonical_stance:                 # 5a
   elbow_drop_m: 0.30
   wrist_drop_m: 0.55
   arm_outboard_m: 0.05
+  nose_forward_m: 0.10            # nose ahead of the head axis, along the facing
+  heel_behind_ankle_m: 0.05       # the foot runs from here to foot_length_m ahead
+  ear_half_width_m: 0.075         # ears either side of the head axis
   facing: ball                    # ball | goal_line_normal (sensitivity axis)
+  anchor: pelvis                  # pelvis | tracked: where the canonical body stands (5b axis). User decision 9 Oct:
+                                  # pelvis, so dV is posture, not the 8-15 cm tracking-vs-pose offset

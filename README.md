@@ -4,8 +4,9 @@
 [![CI](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/<owner>/<repo>/actions/workflows/ci.yml) -->
 
 > Every spatial model in football treats a defender as a dot; using 3D pose we measure the body
-> they actually occupy, show it changes pass-completion and shot-blocking probability materially,
-> and provide a model that recovers it from ordinary 2D tracking so anyone can use it.
+> they actually occupy — about 35 cm more of a passing lane than the standard assumption, 48 cm
+> when they are close — show how much of the goal that body takes away from a shooter, and provide
+> a model that recovers it from ordinary 2D tracking so anyone can measure it on their own matches.
 
 **TODO: written last (Phase 9).**
 

@@ -256,19 +256,14 @@ def capsules_from_keypoints(
     return caps, missing
 
 
-def radius_scale(bone_medians: pl.DataFrame, player_ids: np.ndarray, cfg: Config) -> np.ndarray:
-    """Per-player radius factor `(P,)` from the Phase 2 pose-derived height.
+def player_heights(bone_medians: pl.DataFrame, player_ids: np.ndarray, cfg: Config) -> np.ndarray:
+    """Per-player height `(P,)` in metres from Phase 2: the pose estimate, else a bone stack.
 
     `height_est_m` is null for players with no usable upright frames; those fall back to stacked
     bone medians (shank + thigh + torso + head + a head-top pad), and players absent from the table
-    to `reference_height_m`. Bone *lengths* are already per-player, so only radii are scaled.
+    to `reference_height_m`.
     """
-    anthro = cfg.anthropometry
     player_ids = np.asarray(player_ids, dtype=np.int64)
-    ref = float(anthro.reference_height_m)
-    if not anthro.scale_radii_by_height:
-        return np.ones(player_ids.size, dtype=np.float32)
-
     heights: dict[int, float] = {}
     if bone_medians.height:
         est = bone_medians.group_by("player_id").agg(
@@ -293,7 +288,18 @@ def radius_scale(bone_medians: pl.DataFrame, player_ids: np.ndarray, cfg: Config
             value = h if h is not None else fallback.get(pid)
             if value is not None:
                 heights[int(pid)] = float(value) + (0.0 if h is not None else FALLBACK_HEIGHT_PAD_M)
+    ref = float(cfg.anthropometry.reference_height_m)
+    return np.array([heights.get(int(p), ref) for p in player_ids], dtype=np.float32)
 
-    h = np.array([heights.get(int(p), ref) for p in player_ids], dtype=np.float32)
+
+def radius_scale(bone_medians: pl.DataFrame, player_ids: np.ndarray, cfg: Config) -> np.ndarray:
+    """Per-player radius factor `(P,)`: `player_heights / reference_height_m`, clipped.
+
+    Bone *lengths* are already per-player, so only radii are scaled.
+    """
+    anthro = cfg.anthropometry
+    if not anthro.scale_radii_by_height:
+        return np.ones(np.asarray(player_ids).size, dtype=np.float32)
+    h = player_heights(bone_medians, player_ids, cfg)
     lo, hi = (float(v) for v in anthro.radius_scale_clip)
-    return np.clip(h / np.float32(ref), lo, hi).astype(np.float32)
+    return np.clip(h / np.float32(anthro.reference_height_m), lo, hi).astype(np.float32)

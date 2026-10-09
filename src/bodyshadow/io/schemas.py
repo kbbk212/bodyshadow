@@ -474,6 +474,33 @@ class BoneCV(_Strict):
         unique = ["match_id", "sequence_id", "player_id", "bone"]
 
 
+class DeltaV(_FiveHz):
+    """Per usable defender in a shooting-zone frame: measured vs canonical body (phase 5b).
+
+    `dV = V_cf - V_meas` is positive when the measured body lowers the modelled threat more than a
+    canonical body at the same position would; `dV = dV_size + dV_posture`. A defender the cull
+    proved to block nothing in either body has every delta 0 and `culled = true`. The deltas are
+    null when the ball was inside the measured or the canonical body (a contact frame).
+    """
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    base: pl.Float32 = pa.Field(ge=0, le=1)
+    V_meas: pl.Float32 = pa.Field(ge=0, le=1)
+    V_cf: pl.Float32 = pa.Field(nullable=True, ge=0, le=1)
+    dV: pl.Float32 = pa.Field(nullable=True)
+    dV_size: pl.Float32 = pa.Field(nullable=True)
+    dV_posture: pl.Float32 = pa.Field(nullable=True)
+    dOmega_q: pl.Float32 = pa.Field(nullable=True)
+    dOmega_sr: pl.Float32 = pa.Field(nullable=True)
+    culled: pl.Boolean
+    keeper_found: pl.Boolean
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "frame", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -487,6 +514,7 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "passes": Passes,
     "pass_defender_features": PassDefenderFeatures,
     "pass_model_table": PassModelTable,
+    "delta_v": DeltaV,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

@@ -4,6 +4,11 @@ v_params: {a: -1.2, b_angle: 2.0, c_dist: -0.10}   # ~0.27 at penalty spot, ~0.0
 max_shot_distance_m: 35.0
 keeper: {s_max: 0.8, sigma_k0_m: 1.0, reach_height_m: 1.0}
 per90_minutes_basis: defensive_phase
+min_rank_exposure_s: 120.0      # ranked only with >= 2 min usable shooting-zone exposure (phase00 §6.3, decided 15 Sep)
+joint_jitter: "off"             # "off" | p90: every joint moved by its own provider p90 error (5b recompute axis)
+jitter_draw: 0                  # which of the jitter draws this run is (seeded with seed + draw)
+seed: 11
+close_range_dv: 0.01                # reporting only: |dV| above this marks the few frames that carry the ranking
 sensitivity:
   post_weight: [0.5, 0.6, 0.7, 0.8, 0.9]
   sigma_y_m:   [0.6, 0.9, 1.2]
@@ -18,6 +23,7 @@ sensitivity:
   ground_anchor: [rolling, none]            # recompute axis
   joint_jitter: ["off", p90]                # recompute axis: joints perturbed by their own p90_mae_cm
   canonical_facing: [ball, goal_line_normal] # recompute axis
+  canonical_anchor: [pelvis, tracked]       # recompute axis: measured midHip (default) vs the tracked point
   lhs_draws: 50
   recompute_matches: 2                      # = all pose matches; subsample phases instead if too slow
   recompute_phase_fraction: 1.0
