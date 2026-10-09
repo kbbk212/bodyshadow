@@ -201,6 +201,23 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "top_n_pose",
         }
     ),
+    "shadow": frozenset(
+        {
+            "instant",
+            "ball_radius_m",
+            "dot_width_m",
+            "dot_width_arm_m",
+            "near_lane_m",
+            "require_detected",
+            "min_possessions_per_match",
+            "choice_covariates",
+            "choice_bootstrap_reps",
+            "ratio_bootstrap_reps",
+            "distance_bands_m",
+            "xthreat_bin_m",
+            "seed",
+        }
+    ),
     "synth": frozenset(
         {
             "seed",

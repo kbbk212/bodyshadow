@@ -1,0 +1,15 @@
+# Defender shadow (phase 7b): the passing lanes a defender closes at every opponent possession.
+# Pre-registered in docs/phase7b_analysis_plan.md (9 Oct) - change a value only via its Deviations.
+instant: possession_start          # arms: pass_moment, every_5hz
+ball_radius_m: 0.11
+dot_width_m: 0.30                  # Phase 4b tuned constant; the "+35 cm" reference
+dot_width_arm_m: 0.50              # passblock.fixed_shadow_width_m
+near_lane_m: 2.0                   # lane defenders stored within this perpendicular distance
+require_detected: {carrier: true, defender: true, receiver: false}
+min_possessions_per_match: 100     # qualifying player-match
+choice_covariates: [log_lane_m, forward_m, receiver_pressure_m, receiver_detected]
+choice_bootstrap_reps: 2000
+ratio_bootstrap_reps: 2000
+distance_bands_m: [0, 5, 10, 20]
+xthreat_bin_m: 3.0                 # secondary arm only
+seed: 11

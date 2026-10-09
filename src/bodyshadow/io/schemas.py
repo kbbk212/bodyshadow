@@ -601,6 +601,79 @@ class SurrogatePred(_FiveHz):
         unique = ["match_id", "frame", "player_id"]
 
 
+class CoverLanes(_Strict):
+    """One row per lane from the ball carrier to an outfield teammate at a possession instant
+    (phase 7b). Geometry is in the **normalised** frame (the carrier's team attacks toward +x).
+
+    `instant_id` numbers the kept instants of a match in frame order; `event_id` is the
+    `player_possession` event the instant came from. `chosen` is null unless the possession ends
+    in a pass (`ends_in_pass`); then it says whether this receiver was `player_targeted_id`.
+    """
+
+    match_id: pl.Int32
+    instant_id: pl.Int32 = pa.Field(ge=0)
+    receiver_id: pl.Int32
+    event_id: pl.String
+    frame: pl.Int32 = pa.Field(ge=0)
+    period: pl.Int8 = pa.Field(isin=[1, 2])
+    possession_id: pl.Int32  # `sequences.possession_id` (per match); -1 when the event has no phase
+    carrier_id: pl.Int32
+    attacking_team_id: pl.Int32
+    origin_is_carrier: pl.Boolean
+    lane_m: pl.Float32 = pa.Field(ge=0)
+    forward_m: pl.Float32
+    receiver_x_m: pl.Float32  # normalised; for the threat-weighted arm's location look-up
+    receiver_y_m: pl.Float32
+    receiver_pressure_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    receiver_detected: pl.Boolean
+    chosen: pl.Boolean = pa.Field(nullable=True)
+    ends_in_pass: pl.Boolean
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "instant_id", "receiver_id"]
+
+
+class CoverShadow(_Strict):
+    """Every outfield defender on a lane (`0 < along < 1`, `perp_dist_m < shadow.near_lane_m`),
+    with the widths of the variants that need a body (phase 7b).
+
+    Shadow flags are derived, not stored (`shadow.cover.closed`). Body widths are across the lane
+    direction; they are null outside the pose matches and wherever the body is unusable — never the
+    dot. The habit width needs the calibration constant fitted on both pose matches, so it is
+    joined at evaluation time (`shadow.cover.habit_widths`), not stored here.
+    """
+
+    match_id: pl.Int32
+    instant_id: pl.Int32 = pa.Field(ge=0)
+    receiver_id: pl.Int32
+    player_id: pl.Int32
+    along: pl.Float32 = pa.Field(gt=0, lt=1)
+    perp_dist_m: pl.Float32 = pa.Field(ge=0)
+    defender_detected: pl.Boolean
+    width_measured_m: pl.Float32 = pa.Field(nullable=True, ge=0)  # ground band
+    width_full_m: pl.Float32 = pa.Field(nullable=True, ge=0)  # full height (arm)
+    width_canonical_m: pl.Float32 = pa.Field(nullable=True, ge=0)  # 5a canonical, ground band
+    projected_width_m: pl.Float32 = pa.Field(nullable=True, ge=0)  # `occlusion`, for the habit c
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "instant_id", "receiver_id", "player_id"]
+
+
+class CoverExposure(_Strict):
+    """The denominator: every outfield defender on the pitch at a kept instant (phase 7b)."""
+
+    match_id: pl.Int32
+    instant_id: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    team_id: pl.Int32
+    present: pl.Boolean
+    detected: pl.Boolean
+    dist_ball_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "instant_id", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -618,6 +691,9 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "surrogate_features": SurrogateFeatures,
     "surrogate_train": SurrogateTrain,
     "surrogate_pred": SurrogatePred,
+    "cover_lanes": CoverLanes,
+    "cover_shadow": CoverShadow,
+    "cover_exposure": CoverExposure,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

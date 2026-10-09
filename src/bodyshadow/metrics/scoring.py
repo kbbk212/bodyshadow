@@ -191,6 +191,46 @@ def bootstrap_metric_ci(
     return point, float(lo), float(hi)
 
 
+def cluster_bootstrap_ratio(
+    frame: pl.DataFrame,
+    num: str,
+    den: str,
+    cluster: str,
+    strata: str | None,
+    reps: int,
+    seed: int,
+) -> tuple[float, float, float]:
+    """`(point, lo, hi)` for `sum(num) / sum(den)` under the same stratified cluster resampling.
+
+    Phase 7b's undercount ratio (lanes closed by the measured body / by the dot). Rows are summed
+    per cluster first, so a replicate costs one draw of cluster indices, not a copy of the rows —
+    the sampling scheme is `cluster_resamples`'s: clusters with replacement, each stratum keeping
+    its own number of clusters.
+    """
+    keys = [cluster] if strata is None else [strata, cluster]
+    sums = frame.group_by(keys, maintain_order=True).agg(
+        pl.col(num).cast(pl.Float64).sum().alias("n"), pl.col(den).cast(pl.Float64).sum().alias("d")
+    )
+    n, d = sums["n"].to_numpy(), sums["d"].to_numpy()
+    point = float(n.sum() / d.sum()) if d.sum() > 0 else float("nan")
+    if strata is None:
+        stratum = np.zeros(sums.height, dtype=np.int64)
+    else:
+        _, stratum = np.unique(sums[strata].to_numpy(), return_inverse=True)
+    blocks = [np.flatnonzero(stratum == s) for s in np.unique(stratum)]
+    rng = np.random.default_rng(seed)
+    vals = np.empty(reps, dtype=np.float64)
+    for i in range(reps):
+        picked = np.concatenate([rng.choice(b, size=b.size, replace=True) for b in blocks])
+        dd = d[picked].sum()
+        vals[i] = n[picked].sum() / dd if dd > 0 else np.nan
+    finite = vals[np.isfinite(vals)]
+    if finite.size == 0:
+        return point, float("nan"), float("nan")
+    lo, hi = np.percentile(finite, [2.5, 97.5])
+    return point, float(lo), float(hi)
+
+
 def reliability_bands(
     oof: pl.DataFrame,
     col: str,
