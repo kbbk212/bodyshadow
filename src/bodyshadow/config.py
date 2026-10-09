@@ -167,6 +167,9 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "train_hz",
             "density_radius_m",
             "heading_min_speed_mps",
+            "heading_hold_s",
+            "penalty_area_depth_m",
+            "penalty_area_width_m",
             "deriv_window_s",
             "set_piece_window_s",
             "transition_window_s",
@@ -176,6 +179,8 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "player_kfold_splits",
             "shap_sample",
             "limits_rel_mae_threshold",
+            "seed",
+            "bootstrap_reps",
             "xgb",
         }
     ),
@@ -183,6 +188,7 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
         {
             "within_match_split",
             "min_exposure_per_half_s",
+            "min_passes_per_half",
             "min_matches_per_player",
             "min_minutes_per_half",
             "min_exposure_per_match_s",

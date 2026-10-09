@@ -501,6 +501,106 @@ class DeltaV(_FiveHz):
         unique = ["match_id", "frame", "player_id"]
 
 
+class SurrogateFeatures(_FiveHz):
+    """Per outfield defender-frame at 5 Hz: 2D-only features from tracking (phase 6a).
+
+    Every match, pose or not. The registry of what each column means is
+    `bodyshadow.surrogate.features.FEATURES`; `period` .. `ball_y_m` are row identity and plotting
+    aids, never model inputs. Positions are **normalised** (attacking team toward +x).
+    """
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    period: pl.Int8 = pa.Field(isin=[1, 2])
+    sequence_id: pl.Int32
+    possession_id: pl.Int32
+    team_id: pl.Int32
+    t_s: pl.Float32 = pa.Field(ge=0)
+    x_m: pl.Float32
+    y_m: pl.Float32
+    ball_x_m: pl.Float32
+    ball_y_m: pl.Float32
+    # motion
+    speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    accel_long: pl.Float32 = pa.Field(nullable=True)
+    accel_lat: pl.Float32 = pa.Field(nullable=True)
+    closing_speed_ball: pl.Float32 = pa.Field(nullable=True)
+    approach_cos: pl.Float32 = pa.Field(nullable=True)
+    approach_sin: pl.Float32 = pa.Field(nullable=True)
+    heading_ball_cos: pl.Float32 = pa.Field(nullable=True)
+    heading_ball_sin: pl.Float32 = pa.Field(nullable=True)
+    heading_goal_cos: pl.Float32 = pa.Field(nullable=True)
+    heading_goal_sin: pl.Float32 = pa.Field(nullable=True)
+    heading_valid: pl.Boolean
+    # geometry
+    dist_ball: pl.Float32 = pa.Field(ge=0)
+    dist_goal: pl.Float32 = pa.Field(ge=0)
+    perp_ball_goal_line: pl.Float32 = pa.Field(nullable=True, ge=0)
+    along_ball_goal_line: pl.Float32 = pa.Field(nullable=True)
+    in_goal_cone: pl.Boolean
+    dist_nearest_attacker: pl.Float32 = pa.Field(nullable=True, ge=0)
+    dist_nearest_teammate: pl.Float32 = pa.Field(nullable=True, ge=0)
+    canonical_omega: pl.Float32 = pa.Field(nullable=True, ge=0, le=1)
+    canonical_width_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    # density
+    n_att_within_r: pl.Int8 = pa.Field(ge=0)
+    n_def_within_r: pl.Int8 = pa.Field(ge=0)
+    n_def_between_ball_goal: pl.Int8 = pa.Field(ge=0)
+    # context
+    ball_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    ball_z: pl.Float32 = pa.Field(nullable=True)
+    ball_detected: pl.Boolean = pa.Field(nullable=True)
+    ball_zone: pl.String = pa.Field(isin=["box", "final_third", "middle_third", "first_third"])
+    ball_base_value: pl.Float32 = pa.Field(ge=0, le=1)
+    phase_type: pl.String
+    phase_of_play: pl.String = pa.Field(isin=["open_play", "set_piece", "transition"])
+    seq_elapsed_s: pl.Float32 = pa.Field(ge=0)
+    # quality
+    is_detected: pl.Boolean = pa.Field(nullable=True)
+    in_camera_view: pl.Boolean = pa.Field(nullable=True)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "frame", "player_id"]
+
+
+class SurrogateTrain(SurrogateFeatures):
+    """The surrogate training table (phase 6a): `SurrogateFeatures` on the pose matches, usable
+    bodies only, thinned to `surrogate.train_hz` per player, with the pose-derived targets."""
+
+    omega: pl.Float32 = pa.Field(ge=0, le=1)
+    projected_width_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    target_culled: pl.Boolean
+    dV: pl.Float32 = pa.Field(nullable=True)  # null outside the shooting zone or on contact
+    in_delta_v: pl.Boolean
+    facing_rel_cos: pl.Float32 = pa.Field(nullable=True)
+    facing_rel_sin: pl.Float32 = pa.Field(nullable=True)
+
+
+class SurrogatePred(_FiveHz):
+    """Surrogate predictions per outfield defender-frame at 5 Hz, every match (phase 6b).
+
+    `usable` is the covered region (detected and in camera view) the surrogate is applied in; it
+    plays the role `pose_coverage.usable` plays in Phase 5's exposure. Predictions are null outside
+    it; `dV_hat` is 0 outside the shooting zone, as in Phase 5.
+    """
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    usable: pl.Boolean
+    in_shooting_zone: pl.Boolean
+    omega_hat: pl.Float32 = pa.Field(nullable=True, ge=0, le=1)
+    width_hat: pl.Float32 = pa.Field(nullable=True, ge=0)
+    dV_hat: pl.Float32 = pa.Field(nullable=True)
+    facing_cos_hat: pl.Float32 = pa.Field(
+        nullable=True, ge=-1, le=1
+    )  # body facing vs the ball (6b 3b)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "frame", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -515,6 +615,9 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "pass_defender_features": PassDefenderFeatures,
     "pass_model_table": PassModelTable,
     "delta_v": DeltaV,
+    "surrogate_features": SurrogateFeatures,
+    "surrogate_train": SurrogateTrain,
+    "surrogate_pred": SurrogatePred,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

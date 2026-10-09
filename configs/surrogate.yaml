@@ -2,13 +2,18 @@
 train_hz: 2
 density_radius_m: 5.0
 heading_min_speed_mps: 0.5
+heading_hold_s: 1.0              # a slow defender keeps the last reliable heading this long, then NaN (6a step 2)
 deriv_window_s: 0.4
 set_piece_window_s: 5.0
 transition_window_s: 5.0
+penalty_area_depth_m: 16.5        # ball_zone 'box' (6a); Laws of the Game. Here, not in pitch.yaml: pitch is hashed by phases 3-5
+penalty_area_width_m: 40.32
 targets: [omega, projected_width_m, dV, facing]   # dV: league-wide xGPpos (6a §C); facing: optional replication (6b §H)
 hurdle: true
 n_threads: 6
 player_kfold_splits: 5
 shap_sample: 5000
 limits_rel_mae_threshold: 0.5
-xgb: {n_estimators: 600, max_depth: 6, learning_rate: 0.05, subsample: 0.8, colsample_bytree: 0.8, tree_method: hist}
+seed: 13                          # 6b: player-KFold assignment, XGBoost, bootstrap
+bootstrap_reps: 1000              # 6b: possession-cluster bootstrap (stratified by match) on R2 differences
+xgb: {n_estimators: 400, max_depth: 4, learning_rate: 0.05, min_child_weight: 20, reg_lambda: 5.0, subsample: 0.8, colsample_bytree: 0.8, tree_method: hist}   # fixed 9 Oct before any LOMO score (user decision; docs/phase6_analysis_plan.md)

@@ -40,8 +40,13 @@ def frame_clock(meta: pl.DataFrame, tracking_fps: int) -> pl.Expr:
     )
 
 
-def exposure(cfg: Config, match_ids: list[int]) -> pl.DataFrame:
-    """Per `(match_id, player_id)` outfield defender in the pose matches: the exposure columns."""
+def exposure(cfg: Config, match_ids: list[int], coverage: str = "pose_coverage") -> pl.DataFrame:
+    """Per `(match_id, player_id)` outfield defender: the exposure columns.
+
+    `coverage` names the derived table holding one row per in-radius defender-frame with a
+    `usable` flag: `pose_coverage` (Phase 5, usable pose) or `surrogate_pred` (Phase 6, the covered
+    region the surrogate is applied in). Everything else is identical.
+    """
     dt = 1.0 / float(cfg.stream.subsample_hz)
     fps = int(cfg.data.tracking_fps)
     out = []
@@ -69,7 +74,7 @@ def exposure(cfg: Config, match_ids: list[int]) -> pl.DataFrame:
             .agg((pl.len() * dt).alias("team_defensive_s"))
         )
         cover = (
-            scan(cfg.paths.derived_root, "pose_coverage", [mid])
+            scan(cfg.paths.derived_root, coverage, [mid])
             .group_by("player_id")
             .agg(
                 (pl.col("usable").sum() * dt).alias("usable_defensive_s"),
