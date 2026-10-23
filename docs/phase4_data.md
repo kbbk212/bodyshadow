@@ -25,11 +25,11 @@ disagree with the baseline and counts as usable — the convention Phase 0 q10 u
 
 | slots required | passes | share |
 |---|---|---|
-| first 1 | 1,185 | 0.789 |
-| first 2 | 892 | 0.594 |
-| first 3 | 649 | 0.432 |
+| first 1 | 1,381 | 0.919 |
+| first 2 | 1,219 | 0.812 |
+| first 3 | 1,006 | 0.670 |
 
-Strict version (3 real defenders, all usable): **396** passes.
+Strict version (3 real defenders, all usable): **560** passes.
 
 ## 3. Inclusion bias
 
@@ -37,9 +37,9 @@ Pose exists only for players the camera saw, so the included set is not a random
 
 | set | passes | completion | mean_length_m | final_third | lofted | mean_xpass_sc | nearest_def_m |
 |---|---|---|---|---|---|---|---|
-| included (body usable) | 649 | 0.804 | 13.047 | 0.351 | 0.227 | 0.824 | 6.190 |
-| excluded | 853 | 0.842 | 15.318 | 0.140 | 0.197 | 0.897 | 6.350 |
-| all | 1,502 | 0.826 | 14.337 | 0.231 | 0.210 | 0.865 | 6.281 |
+| included (body usable) | 1,006 | 0.832 | 13.773 | 0.283 | 0.204 | 0.856 | 6.704 |
+| excluded | 496 | 0.812 | 15.480 | 0.125 | 0.222 | 0.883 | 8.570 |
+| all | 1,502 | 0.826 | 14.337 | 0.231 | 0.210 | 0.865 | 7.320 |
 
 ## 4. Measured body vs the fixed shadow
 

@@ -4,18 +4,18 @@ was computed.
 
 ## The result
 
-> Defenders' bodies cover between +12 and +65 cm of lane relative to the tuned point-player constant (p10-p90 of the slot-1 distribution), yet adding measured body width and orientation to a pass model did not improve out-of-sample prediction over 649 passes (delta log-loss +0.0065, 95 % CI -0.0016 to +0.0151; the design could only detect an effect larger than the whole range a completion probability can occupy, so it could not have found a real one) - distance and timing dominate pass outcomes at this sample size.
+> Defenders' bodies cover between -19 and +34 cm of lane relative to the tuned point-player constant (p10-p90 of the slot-1 distribution), yet adding measured body width and orientation to a pass model did not improve out-of-sample prediction over 1006 passes (delta log-loss +0.0098, 95 % CI +0.0011 to +0.0201; the design could only detect an effect larger than the whole range a completion probability can occupy, so it could not have found a real one) - distance and timing dominate pass outcomes at this sample size.
 
-## 1. Headline: possession-grouped 5-fold CV (649 passes, 389 possessions, completion 0.804)
+## 1. Headline: possession-grouped 5-fold CV (1006 passes, 499 possessions, completion 0.832)
 
 | metric | base | body | delta | lo | hi |
 |---|---|---|---|---|---|
-| log_loss | 0.3881 | 0.3946 | 0.0065 | -0.0016 | 0.0151 |
-| brier | 0.1207 | 0.1234 | 0.0027 | -0.0004 | 0.0057 |
-| auc | 0.8380 | 0.8328 | -0.0053 | -0.0114 | 0.0005 |
-| ece | 0.0401 | 0.0484 | 0.0083 | -0.0146 | 0.0207 |
+| log_loss | 0.3723 | 0.3821 | 0.0098 | 0.0011 | 0.0201 |
+| brier | 0.1082 | 0.1098 | 0.0016 | -0.0009 | 0.0039 |
+| auc | 0.8328 | 0.8271 | -0.0057 | -0.0115 | -0.0007 |
+| ece | 0.0317 | 0.0368 | 0.0052 | -0.0093 | 0.0182 |
 
-The baseline's tuned constant shadow width was [0.3, 0.4, 0.8] m across the folds (grid [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]).
+The baseline's tuned constant shadow width was [0.4, 0.6, 0.7] m across the folds (grid [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]).
 
 The CI is a match-stratified possession-cluster bootstrap (1000 reps). It covers resampling of possessions inside these two fixtures only - not match-to-match variation. The transfer check below is the only evidence on that.
 
@@ -23,14 +23,14 @@ The CI is a match-stratified possession-cluster bootstrap (1000 reps). It covers
 
 | fold | match_id | n | base | body | delta |
 |---|---|---|---|---|---|
-| 0 | 1925299 | 300 | 0.6119 | 0.6155 | 0.0036 |
-| 1 | 1996435 | 349 | 0.4773 | 0.4797 | 0.0024 |
+| 0 | 1925299 | 474 | 0.4573 | 0.4830 | 0.0258 |
+| 1 | 1996435 | 532 | 0.3674 | 0.3627 | -0.0047 |
 
 ## 3. Placebo: body columns shuffled within match
 
 | arm | n | delta | lo | hi |
 |---|---|---|---|---|
-| body columns shuffled within match | 649 | 0.0184 | 0.0050 | 0.0322 |
+| body columns shuffled within match | 1006 | -0.0043 | -0.0155 | 0.0074 |
 
 A shuffled body must not win. If it did, the pipeline would be leaking and nothing above would mean anything.
 
@@ -38,62 +38,62 @@ A shuffled body must not win. If it did, the pipeline would be leaking and nothi
 
 | arm | n | delta | lo | hi | note |
 |---|---|---|---|---|---|
-| (a) reception-matched passes only | 612 | 0.0183 | 0.0067 | 0.0306 |  |
-| (b) ground passes only (height from the tracked ball) | 502 | 0.0235 | 0.0116 | 0.0358 |  |
-| (c) XGBoost instead of logistic | 649 | -0.0032 | -0.0200 | 0.0154 |  |
-| (d) k = 2 | 649 | n/a | n/a | n/a | needs build_pass_features rebuilt at that k; not run |
-| (d) k = 4 | 649 | n/a | n/a | n/a | needs build_pass_features rebuilt at that k; not run |
-| (e) match 1925299 alone | 300 | 0.0393 | 0.0071 | 0.0722 |  |
-| (e) match 1996435 alone | 349 | 0.0177 | 0.0035 | 0.0331 |  |
-| (f) xpass_sc alone (log-loss, not a delta) | 617 | 0.3082 | n/a | n/a | our baseline on the same rows: 0.4029 |
-| (f) BODY vs BASE, both given logit(xpass_sc) | 617 | 0.0213 | 0.0096 | 0.0335 |  |
+| (a) reception-matched passes only | 951 | 0.0078 | 0.0003 | 0.0167 |  |
+| (b) ground passes only (height from the tracked ball) | 801 | 0.0098 | -0.0003 | 0.0192 |  |
+| (c) XGBoost instead of logistic | 1006 | -0.0020 | -0.0143 | 0.0117 |  |
+| (d) k = 2 | 1006 | n/a | n/a | n/a | needs build_pass_features rebuilt at that k; not run |
+| (d) k = 4 | 1006 | n/a | n/a | n/a | needs build_pass_features rebuilt at that k; not run |
+| (e) match 1925299 alone | 474 | 0.0185 | 0.0028 | 0.0347 |  |
+| (e) match 1996435 alone | 532 | 0.0035 | -0.0127 | 0.0194 |  |
+| (f) xpass_sc alone (log-loss, not a delta) | 957 | 0.2629 | n/a | n/a | our baseline on the same rows: 0.3177 |
+| (f) BODY vs BASE, both given logit(xpass_sc) | 957 | 0.0115 | 0.0042 | 0.0198 |  |
 | (g) 25 Hz pose, 30 m radius | 0 | n/a | n/a | n/a | needs a second feature build at stream.subsample_hz 25; not run |
 
 ## 5. Minimum detectable effect
 
-Simulated at the real design (N = 649, 389 possessions, completion 0.804), 150 replicates per planted effect, the exact pipeline on each.
+Simulated at the real design (N = 1006, 499 possessions, completion 0.832), 150 replicates per planted effect, the exact pipeline on each.
 
 | planted beta1 (logit/m) | p10->p90 body, pp | power | median delta log-loss |
 |---|---|---|---|
-| 0.00 | 0.0 | 0.00 | +0.0090 |
-| 2.00 | 8.6 | 0.01 | +0.0062 |
-| 4.00 | 17.3 | 0.01 | +0.0009 |
-| 8.00 | 34.5 | 0.17 | -0.0116 |
-| 16.00 | 69 (beyond the possible range) | 0.67 | -0.0449 |
-| 32.00 | 138 (beyond the possible range) | 0.98 | -0.0639 |
+| 0.00 | 0.0 | 0.00 | +0.0052 |
+| 2.00 | 7.7 | 0.00 | +0.0032 |
+| 4.00 | 15.3 | 0.09 | -0.0029 |
+| 8.00 | 30.6 | 0.44 | -0.0188 |
+| 16.00 | 61 (beyond the possible range) | 0.95 | -0.0451 |
+| 32.00 | 123 (beyond the possible range) | 1.00 | -0.0658 |
 
 The percentage-point column is a local linear restatement of `beta1`, so it stops being a quantity once it leaves the range a probability can occupy. That it does so before the design reaches 80 % power **is** the finding.
 
-**MDE at 80% power: beta1 = 32.0 - an effect larger than the whole range a completion probability can occupy, so no real body effect could have been found at this sample size.**
+**MDE at 80% power: beta1 = 16.0 - an effect larger than the whole range a completion probability can occupy, so no real body effect could have been found at this sample size.**
 
 ## 6. How much bodies differ from the constant
 
 | orientation | n | median_cm | p10_cm | p90_cm |
 |---|---|---|---|---|
-| all | 1153 | 37.2 | 11.7 | 64.7 |
-| oblique | 405 | 36.4 | 11.7 | 64.1 |
-| side-on | 221 | 34.3 | 7.9 | 64.0 |
-| square | 527 | 39.4 | 15.6 | 65.2 |
+| all | 1327 | 6.3 | -18.5 | 34.0 |
+| oblique | 470 | 4.2 | -18.5 | 32.2 |
+| side-on | 234 | 3.0 | -22.1 | 32.8 |
+| square | 623 | 9.4 | -15.9 | 35.2 |
 
-Centimetres of projected lane width beyond the tuned constant (0.30 m), slot-1 defenders.
+Centimetres of projected lane width beyond the tuned constant (0.60 m), slot-1 defenders.
 
 | band | n | mean_cm | p10_cm | p90_cm |
 |---|---|---|---|---|
-| 0-0.5 m | 109 | 47.6 | 27.6 | 69.5 |
-| 0.5-1 m | 113 | 46.8 | 17.6 | 74.2 |
-| 1-2 m | 312 | 43.2 | 15.2 | 70.3 |
-| 2-3 m | 307 | 41.7 | 16.1 | 69.8 |
-| 3-5 m | 549 | 39.2 | 14.4 | 64.2 |
-| 5 m+ | 2781 | 32.5 | 7.8 | 58.8 |
+| 0-0.5 m | 109 | 17.6 | -2.4 | 39.5 |
+| 0.5-1 m | 113 | 16.8 | -12.4 | 44.2 |
+| 1-2 m | 312 | 13.2 | -14.8 | 40.3 |
+| 2-3 m | 307 | 11.7 | -13.9 | 39.8 |
+| 3-5 m | 549 | 9.2 | -15.6 | 34.2 |
+| 5 m+ | 2781 | 2.5 | -22.2 | 28.8 |
 
 ## 7. What the difference is worth
 
 | distance from lane | P(completed) at p10 width | at p90 width | change |
 |---|---|---|---|
-| 0.5 m | 0.929 | 0.928 | -0.1 pp |
-| 1 m | 0.936 | 0.932 | -0.5 pp |
-| 2 m | 0.955 | 0.951 | -0.4 pp |
-| 3 m | 0.964 | 0.963 | -0.1 pp |
+| 0.5 m | 0.942 | 0.940 | -0.1 pp |
+| 1 m | 0.947 | 0.944 | -0.3 pp |
+| 2 m | 0.959 | 0.956 | -0.3 pp |
+| 3 m | 0.967 | 0.966 | -0.1 pp |
 
 ## 8. Is this a *player* measurement?
 

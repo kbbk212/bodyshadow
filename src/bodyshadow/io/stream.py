@@ -12,7 +12,9 @@ Predicates, each on a `LazyFrame` before any collect, cheapest first:
    positions table (~23 rows per instant), then semi-joined into pose (~23 joints per player).
 
 Positions (players + ball) come from the pose file for pose matches when
-`data.geometry_source == pose_file`, else from the tracking file.
+`data.geometry_source == pose_file`, else from the tracking file. The pose file lists the whole
+squad on every frame, players not on the pitch at made-up in-pitch positions (`00_data_source.md`
+O11); `keep_on_pitch` drops them before anything else sees the positions.
 
 `iter_by_sequence` converts cm → m, flips the attack direction for the sequence's attacking team
 (02 §5.4) and pivots pose to dense float32 arrays — here and nowhere else.
@@ -86,6 +88,42 @@ def pose_lazy(cfg: Config, match_id: int, subsample_hz: int | None = None) -> pl
     return lf
 
 
+def on_pitch(cfg: Config, match_id: int) -> pl.DataFrame:
+    """`player_id, first_frame, last_frame` (10 fps clock): when each player is on the pitch.
+
+    The tracking file lists only the 22 players on the pitch; the pose file lists the whole squad
+    every frame, substitutes on the bench and players already replaced included, at made-up
+    positions inside the pitch (O11). `players.start_s` cannot do it: it runs on a match clock while
+    the frame clock restarts each half, and first-half stoppage time makes the conversion ambiguous.
+    """
+    return on_pitch_lazy(cfg, match_id).collect()
+
+
+def on_pitch_lazy(cfg: Config, match_id: int) -> pl.LazyFrame:
+    return (
+        scan(cfg.paths.parquet_root, "tracking", [match_id])
+        .filter(pl.col("x_cm").is_not_null())
+        .group_by("player_id")
+        .agg(pl.col("frame").min().alias("first_frame"), pl.col("frame").max().alias("last_frame"))
+    )
+
+
+def keep_on_pitch(lf: pl.LazyFrame, cfg: Config, match_id: int) -> pl.LazyFrame:
+    """Drop `pose_tracking` rows of players not on the pitch at that frame; the ball is kept.
+
+    `lf` needs `pose_frame` and `player_id`; a player the tracking file never lists is dropped.
+    """
+    frame = pl.col("pose_frame") * 2 // 5
+    return (
+        lf.join(on_pitch_lazy(cfg, match_id), on="player_id", how="left")
+        .filter(
+            (pl.col("player_id") == BALL_ID)
+            | frame.is_between(pl.col("first_frame"), pl.col("last_frame"))
+        )
+        .drop("first_frame", "last_frame")
+    )
+
+
 def positions_lazy(
     cfg: Config, match_id: int, subsample_hz: int | None = None
 ) -> tuple[pl.LazyFrame, str]:
@@ -100,7 +138,7 @@ def positions_lazy(
         lf = scan(pq, "pose_tracking", [match_id])
         if step > 1:
             lf = lf.filter(pl.col("pose_frame") % step == 0)
-        lf = lf.select(
+        lf = keep_on_pitch(lf, cfg, match_id).select(
             "period", (pl.col("pose_frame") * 2 // 5).cast(pl.Int32).alias("frame"), "pose_frame",
             "player_id", "x_cm", "y_cm", "z_cm", "is_detected",
         )  # fmt: skip

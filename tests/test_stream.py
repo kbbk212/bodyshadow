@@ -206,3 +206,36 @@ def test_iter_pose_clean_streams_the_phase_2_output(pose_cfg):
 def test_iter_pose_clean_rejects_other_rates(pose_cfg):
     with pytest.raises(ValueError, match="only at 5 Hz"):
         next(stream.iter_by_sequence(pose_cfg, MATCH_ID, table="pose_clean", subsample_hz=25))
+
+
+def _bench_in_tracking(cfg, player_id: int, last_frame: int) -> None:
+    """Rewrite the tracking file so `player_id` leaves the pitch after `last_frame` (O11)."""
+    path = cfg.paths.parquet_root / "tracking" / f"match_id={MATCH_ID}" / "part-0.parquet"
+    df = pl.read_parquet(path)
+    df.filter((pl.col("player_id") != player_id) | (pl.col("frame") <= last_frame)).write_parquet(
+        path
+    )
+
+
+def test_on_pitch_window_from_tracking(pose_cfg):
+    _bench_in_tracking(pose_cfg, 203, 30)
+    win = {r[0]: r[1:] for r in stream.on_pitch(pose_cfg, MATCH_ID).iter_rows()}
+    assert win[203] == (10, 30) and win[202] == (10, 199)
+
+
+def test_off_pitch_pose_players_are_dropped(pose_cfg):
+    # 203 is in the pose file on every frame but in the tracking file only up to frame 30
+    _bench_in_tracking(pose_cfg, 203, 30)
+    for sf in stream.iter_by_sequence(pose_cfg, MATCH_ID):
+        late = sf.frames > 30
+        if 203 in sf.player_ids.tolist():
+            assert not sf.in_radius[late, sf.player_ids.tolist().index(203)].any()
+        ctx = sf.tracking.filter(pl.col("player_id") == 203)
+        assert (ctx["frame"] <= 30).all()
+    kept = stream.keep_on_pitch(
+        convert.scan(pose_cfg.paths.parquet_root, "pose_tracking", [MATCH_ID]), pose_cfg, MATCH_ID
+    ).collect()
+    assert (
+        kept.filter(pl.col("player_id") == stream.BALL_ID).height == kept["pose_frame"].n_unique()
+    )
+    assert kept.filter(pl.col("player_id") == 203)["pose_frame"].max() * 2 // 5 <= 30

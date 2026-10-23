@@ -31,6 +31,7 @@ from bodyshadow.io.convert import scan
 from bodyshadow.io.joints import JOINTS
 from bodyshadow.io.phases import uses_pose_geometry
 from bodyshadow.io.schemas import BALL_ID, CoverExposure, CoverLanes, CoverShadow
+from bodyshadow.io.stream import on_pitch
 from bodyshadow.runtime import checkpoint as ck
 from bodyshadow.runtime.logging import log_stage
 from bodyshadow.runtime.memory import assert_available_ram
@@ -97,24 +98,6 @@ def positions(cfg: Config, match_id: int, frames: list[int]) -> pl.DataFrame:
         (pl.col("x_cm").cast(pl.Float32) / CM_PER_M).alias("x_m"),
         (pl.col("y_cm").cast(pl.Float32) / CM_PER_M).alias("y_m"),
         pl.col("is_detected").alias("detected"),
-    )
-
-
-def on_pitch(cfg: Config, match_id: int) -> pl.DataFrame:
-    """`player_id, first_frame, last_frame`: when each player is on the pitch.
-
-    The tracking file lists only the 22 players on the pitch; the pose file lists the whole squad
-    every frame, substitutes on the bench and players already replaced included, at made-up
-    positions inside the pitch. Without this filter those would be phantom teammates (lanes) and
-    phantom defenders. `players.start_s` cannot do it: it runs on a match clock while the frame
-    clock restarts each half, and first-half stoppage time makes the conversion ambiguous.
-    """
-    return (
-        scan(cfg.paths.parquet_root, "tracking", [match_id])
-        .filter(pl.col("x_cm").is_not_null())
-        .group_by("player_id")
-        .agg(pl.col("frame").min().alias("first_frame"), pl.col("frame").max().alias("last_frame"))
-        .collect()
     )
 
 

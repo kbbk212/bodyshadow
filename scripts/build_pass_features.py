@@ -27,6 +27,7 @@ from bodyshadow.io.convert import scan
 from bodyshadow.io.joints import JOINTS
 from bodyshadow.io.phases import uses_pose_geometry
 from bodyshadow.io.schemas import BALL_ID, PassDefenderFeatures, Passes, PassModelTable
+from bodyshadow.io.stream import keep_on_pitch
 from bodyshadow.runtime import checkpoint as ck
 from bodyshadow.runtime.logging import log_stage
 from bodyshadow.shadow import features as feat
@@ -41,10 +42,13 @@ VELOCITY_WINDOW_S = 0.2
 
 
 def _positions(cfg: Config, match_id: int) -> tuple[pl.DataFrame, int]:
-    """Player and ball positions on the 25 fps pose clock (raw orientation), in metres."""
+    """Player and ball positions on the 25 fps pose clock (raw orientation), in metres.
+
+    Pose-file players not on the pitch at that frame are dropped (`stream.keep_on_pitch`, O11).
+    """
     pq = cfg.paths.parquet_root
     if uses_pose_geometry(cfg, match_id):
-        df = scan(pq, "pose_tracking", [match_id]).select(
+        df = keep_on_pitch(scan(pq, "pose_tracking", [match_id]), cfg, match_id).select(
             "pose_frame", "period", "player_id", "x_cm", "y_cm", "z_cm"
         )
         fps = int(cfg.data.pose_fps)
