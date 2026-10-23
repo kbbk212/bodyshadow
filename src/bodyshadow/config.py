@@ -243,6 +243,7 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "calibration_ball_dist_m",
             "pcoe",
             "press",
+            "intercept",
             "seed",
         }
     ),

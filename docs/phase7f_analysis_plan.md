@@ -170,4 +170,32 @@ Each arm reports T1 on (b) and (c) with the same one-sided rule.
 
 ## 9. Deviations
 
-None yet.
+### D1 — undetected defenders as an extra arm (23 Oct; before any expected value, IOE or T1 was computed)
+
+- **What the build showed:** on the first trial match, 25 of 71 outfield interceptions had no
+  opportunity row. A check found the interceptor **undetected at the release frame** in most of
+  those cases. Over all 20 matches, 98.6 % of interceptors are detected at the interception frame
+  itself. The camera follows the ball, so the defender who will intercept is often just out of
+  view when the pass is played.
+- **Why it matters:** the pre-registered rule (§1.2: detected at release) removes those
+  opportunities and interceptions for a camera reason, not a football one.
+- **What changes:** the primary analysis stays exactly as registered (detected defenders only).
+  - The table also stores undetected defenders, at the provider's estimated position, with a
+    `detected` flag and an `n_better_all` count.
+  - **D1 arm:** undetected defenders included (with `n_better_all`), full T1 on (b) and (c) under
+    the same one-sided rule. It is reported beside the primary, labelled post hoc, and does not
+    change the verdict.
+- **What was seen:** only counts of interceptions with and without an opportunity row, and the
+  detection share. No expected value, IOE or stability number.
+
+### Implementation clarifications (23 Oct, written with the code, before the first `ioe_eval` run)
+
+- **C1:** the expected model is a logistic regression (scikit-learn, L2 with C = 10⁴, so
+  effectively unpenalised) on standardised inputs. The margin spline knots are fitted on each
+  training fold.
+- **C2:** the power simulation shares one set of player effects across a player's matches. Its
+  T1 uses 500 bootstrap draws and no random halvings.
+- **C3:** "matches needed" = Spearman-Brown lengthening factor × the median matches per player in
+  T1.
+- **C4:** the 3D reach is 0.70 m (59 players; p10–p90 0.67–0.74 m; Spearman with estimated height
+  0.75). The primary margin uses it.

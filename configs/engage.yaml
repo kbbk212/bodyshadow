@@ -38,3 +38,32 @@ press:
   min_rows: 10                     # P2/P3 per player-match
   dot_width_arm_m: 0.50
   min_choice_sets: 500             # Q2 fallback below this
+# Phase 7f (docs/phase7f_analysis_plan.md): interceptions over expected
+intercept:
+  release_window_frames: 3         # +/- around frame_end: last contact = ball nearest the passer
+  speed_window_s: 0.3
+  min_speed_mps: 3.0
+  receiver_velocity_frames: 2      # central difference +/- 0.2 s
+  path_step_m: 0.5
+  lofted_share: 0.6                # max ball z over this share of the travel time
+  label_window_s: 5.0
+  recovery_window_s: 2.0
+  store_margin_s: -2.5             # rows kept in the table (covers every arm)
+  relevant_margin_s: 1.0           # opportunity: margin >= -1 s
+  min_opportunities: 30
+  min_half_opportunities: 30
+  reach_ball_dist_m: 3.0
+  reach_quantile: 0.95
+  reach_min_frames: 20
+  reach_arms_m: [0.0, 0.5]
+  reaction_arms_s: [0.2, 0.5]
+  window_arms_s: [0.5, 2.0]
+  min_opportunity_arms: [15, 60]
+  short_pass_m: 25.0
+  spline_df: 4
+  power_sigmas: [0.0, 0.2, 0.4, 0.6]
+  power_reps: 200
+  power_bootstrap_reps: 500
+  power_gate_sigma: 0.4
+  power_gate: 0.5
+  one_sided_q: 0.05

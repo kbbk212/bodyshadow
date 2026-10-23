@@ -789,6 +789,40 @@ class PressShadow(_Strict):
         unique = ["match_id", "event_id", "receiver_id", "player_id"]
 
 
+class PassOpportunities(_Strict):
+    """Phase 7f: one row per (opponent pass, outfield defender on the pitch at release) with
+    `margin_s >= engage.intercept.store_margin_s` under any stored reach (`shadow/intercept.py`).
+
+    `margin_s` uses the population reach from 3D (`outputs/phase7f/reach.json`); `margin_r0_s` and
+    `margin_r05_s` the 0 m and 0.5 m arms. `intercepted` / `recovered`: from the next possession.
+    """
+
+    match_id: pl.Int32
+    event_id: pl.String  # the pass
+    player_id: pl.Int32
+    team_id: pl.Int32
+    period: pl.Int8 = pa.Field(isin=[1, 2])
+    frame: pl.Int32 = pa.Field(ge=0)  # release
+    possession_id: pl.Int32  # `frame_labels.possession_id` at release; -1 without a label
+    margin_s: pl.Float32
+    margin_r0_s: pl.Float32
+    margin_r05_s: pl.Float32
+    along: pl.Float32 = pa.Field(ge=0, le=1)
+    path_m: pl.Float32 = pa.Field(ge=0)
+    ball_speed: pl.Float32 = pa.Field(ge=0)
+    lofted: pl.Boolean
+    n_better: pl.Int16 = pa.Field(ge=0)  # detected defenders with a larger margin
+    n_better_all: pl.Int16 = pa.Field(ge=0)  # any defender (D1 arm)
+    detected: pl.Boolean  # at release; the primary analysis keeps detected rows only
+    intercepted: pl.Boolean
+    recovered: pl.Boolean
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    phase_type: pl.Categorical
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "event_id", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -812,6 +846,7 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "engagements": Engagements,
     "press_lanes": PressLanes,
     "press_shadow": PressShadow,
+    "pass_opportunities": PassOpportunities,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {
