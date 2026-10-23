@@ -177,4 +177,30 @@ No per-presser ranking is published at any outcome.
 
 ## 10. Deviations
 
-None yet.
+**Implementation clarifications (23 Oct, written with the code, before the first real-data run of
+`press_eval`).** None changes a definition, threshold, test or the decision rule above.
+
+What had been seen by then:
+- `build_press_shadow` had run: instant counts and funnel, and how many presser rows have a measured
+  body. No closure rate, ratio or outcome was computed.
+- **Phase 7e had run.** PCOE is not stable across matches: r_full −0.16 [−0.53, +0.14] with position
+  removed. This limits what P3 can show, and P3 is kept exactly as pre-registered.
+
+- **C1 – Q2 sets.** With measured flags, a set is dropped if any lane defender in it has no measured
+  width, so "not closed" never means "body unusable" (7b's C5).
+  - `closed_by_other` with the dot never has nulls.
+- **C2 – Q2 bootstrap.** A possession-cluster bootstrap stratified by match, written on top of 7b's
+  `choice.clogit` core. 7b's `bootstrap_choice` is unstratified. Non-converged replicates are
+  counted.
+- **C3 – Q3 angle.** The provider does not document the reference frame of `angle_of_engagement`.
+  The descriptive comparison is the Spearman correlation of 7c's measured facing cosine (vs the
+  ball) with `cos(angle_of_engagement)`.
+- **C4 – Q4 rows.** The bridge uses only instants where the presser stands within 2 m of the
+  forward lane (`press_shadow` rows). Farther away no width closes it; those instants are counted.
+- **C5 – P1 units.** The exposures are binary, so P1 coefficients are metres of progress, closed vs
+  not, rather than per +0.1.
+- **C6 – figure.** The figure shows Q1 by distance band and P1's coefficients. The figure of one
+  representative press (plan file §E) is left to Phase 9.
+- **C7 – settled-presser arm.** Not run (allowed by §9).
+- **C8 – detection.** Press instants drop an undetected carrier (7b's rule) and an undetected
+  presser, both counted.

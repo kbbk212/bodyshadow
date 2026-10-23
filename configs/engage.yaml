@@ -22,3 +22,19 @@ mde_gate_power: 0.5
 threat_corr_flag: 0.5              # |rho(facing, carrier threat)| above this is reported
 calibration_ball_dist_m: 5.0       # attenuation arm: 6b training rows this close to the ball
 seed: 23
+# Phase 7e (docs/phase7e_analysis_plan.md): progress conceded over expected as a defender trait
+pcoe:
+  min_half_units: 10               # units per split half
+  min_units_arms: [5, 20]
+  halvings: 200
+  top_n: 10                        # face validity, not a ranking
+  icc_bootstrap_reps: 200
+# Phase 7d (docs/phase7d_analysis_plan.md): the presser's body and press quality
+press:
+  subtypes: [pressure, pressing, counter_press, recovery_press]
+  lost_window_s: 3.0
+  settle_offset_s: 0.4             # arm, run only if time allows
+  distance_bands_m: [0, 2, 4, 8]
+  min_rows: 10                     # P2/P3 per player-match
+  dot_width_arm_m: 0.50
+  min_choice_sets: 500             # Q2 fallback below this

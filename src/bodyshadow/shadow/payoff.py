@@ -261,10 +261,10 @@ def _logit(X, y, w, start, iters: int = 25, ridge: float = 1e-6):
 # --------------------------------------------------------------------------- H2
 
 
-def residuals(rows: pl.DataFrame, cfg) -> np.ndarray:
-    """Progress beyond what the situation predicts: the H1 model without the exposure."""
+def residuals(rows: pl.DataFrame, cfg, outcome: str = "progress_m") -> np.ndarray:
+    """Outcome beyond what the situation predicts: the H1 model without the exposure."""
     d = design(rows, cfg, ())
-    y = rows["progress_m"].cast(pl.Float64).to_numpy()
+    y = rows[outcome].cast(pl.Float64).to_numpy()
     return y - d.X @ ols(d.X, y)
 
 

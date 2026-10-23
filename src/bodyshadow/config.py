@@ -241,6 +241,8 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "mde_gate_power",
             "threat_corr_flag",
             "calibration_ball_dist_m",
+            "pcoe",
+            "press",
             "seed",
         }
     ),

@@ -737,6 +737,58 @@ class Engagements(_FiveHz):
         unique = ["match_id", "event_id"]
 
 
+class PressLanes(_Strict):
+    """Phase 7d: carrier -> outfield teammate lanes at each press instant (engagement start).
+
+    7b's `carrier` lanes (normalised to the carrier's attack) plus the press columns. `chosen` comes
+    from the possession linked by `associated_player_possession_event_id` (null without a pass).
+    """
+
+    match_id: pl.Int32
+    event_id: pl.String  # the engagement
+    receiver_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    period: pl.Int8 = pa.Field(isin=[1, 2])
+    possession_id: pl.Int32
+    carrier_id: pl.Int32
+    presser_id: pl.Int32
+    attacking_team_id: pl.Int32
+    subtype: pl.Categorical
+    presser_dist_m: pl.Float32 = pa.Field(ge=0)
+    lane_m: pl.Float32 = pa.Field(ge=0)
+    forward_m: pl.Float32
+    receiver_x_m: pl.Float32
+    receiver_y_m: pl.Float32
+    receiver_pressure_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    receiver_detected: pl.Boolean
+    chosen: pl.Boolean = pa.Field(nullable=True)
+    ends_in_pass: pl.Boolean
+    is_forward_lane: pl.Boolean
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "event_id", "receiver_id"]
+
+
+class PressShadow(_Strict):
+    """Phase 7d: outfield defenders on a press lane (7b's rule), the presser flagged."""
+
+    match_id: pl.Int32
+    event_id: pl.String
+    receiver_id: pl.Int32
+    player_id: pl.Int32
+    is_presser: pl.Boolean
+    along: pl.Float32 = pa.Field(gt=0, lt=1)
+    perp_dist_m: pl.Float32 = pa.Field(ge=0)
+    defender_detected: pl.Boolean
+    width_measured_m: pl.Float32 = pa.Field(nullable=True, ge=0)  # ground band, pose matches
+    width_full_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    width_canonical_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    projected_width_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "event_id", "receiver_id", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -758,6 +810,8 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "cover_shadow": CoverShadow,
     "cover_exposure": CoverExposure,
     "engagements": Engagements,
+    "press_lanes": PressLanes,
+    "press_shadow": PressShadow,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

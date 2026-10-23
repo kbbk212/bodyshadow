@@ -346,8 +346,8 @@ def face_validity(cfg: Config, hab: pl.DataFrame, pos: pl.DataFrame) -> pl.DataF
     )
 
 
-def team_level_table(cfg: Config, hab: pl.DataFrame, m2: pl.DataFrame) -> pl.DataFrame:
-    """Per team-match: defensive seconds, team M2 and W, shots and goals conceded (per 90)."""
+def conceded(cfg: Config) -> pl.DataFrame:
+    """Per team-match: defensive seconds and shots / goals conceded (counts and per 90)."""
     root, pq = cfg.paths.derived_root, cfg.paths.parquet_root
     hz = float(cfg.stream.subsample_hz)
     labels = scan(root, "frame_labels").filter(pl.col("defending_team_id").is_not_null())
@@ -370,24 +370,31 @@ def team_level_table(cfg: Config, hab: pl.DataFrame, m2: pl.DataFrame) -> pl.Dat
             .alias("team_id")
         )
     )
-    conceded = shots.group_by("match_id", "team_id").agg(
+    counts = shots.group_by("match_id", "team_id").agg(
         pl.len().alias("shots"),
         pl.col("phase_index").filter(pl.col("lead_to_goal")).n_unique().alias("goals"),
     )
+    return (
+        def_s.join(counts, on=["match_id", "team_id"], how="left")
+        .with_columns(pl.col("shots", "goals").fill_null(0))
+        .with_columns(
+            (pl.col("shots") / pl.col("def_s") * 5400).alias("shots_per90"),
+            (pl.col("goals") / pl.col("def_s") * 5400).alias("goals_per90"),
+        )
+    )
+
+
+def team_level_table(cfg: Config, hab: pl.DataFrame, m2: pl.DataFrame) -> pl.DataFrame:
+    """Per team-match: defensive seconds, team M2 and W, shots and goals conceded (per 90)."""
     team_m2 = m2.group_by("match_id", "team_id").agg(pl.col("sum_dV_s").sum().alias("dV_s"))
     team_w = hab.group_by("match_id", "team_id").agg(
         ((pl.col("W") * pl.col("covered_s")).sum() / pl.col("covered_s").sum()).alias("W")
     )
     t = (
-        def_s.join(team_m2, on=["match_id", "team_id"], how="left")
+        conceded(cfg)
+        .join(team_m2, on=["match_id", "team_id"], how="left")
         .join(team_w, on=["match_id", "team_id"], how="left")
-        .join(conceded, on=["match_id", "team_id"], how="left")
-        .with_columns(pl.col("shots", "goals").fill_null(0))
-        .with_columns(
-            (pl.col("dV_s") / pl.col("def_s") * 5400).alias("M2_team_per90"),
-            (pl.col("shots") / pl.col("def_s") * 5400).alias("shots_per90"),
-            (pl.col("goals") / pl.col("def_s") * 5400).alias("goals_per90"),
-        )
+        .with_columns((pl.col("dV_s") / pl.col("def_s") * 5400).alias("M2_team_per90"))
     )
     return t
 
