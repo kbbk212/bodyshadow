@@ -124,6 +124,18 @@ class Events(_Strict):
     lead_to_goal: pl.Boolean = pa.Field(nullable=True)
     fully_extrapolated: pl.Boolean = pa.Field(nullable=True)
     is_pass_reception_matched: pl.Boolean = pa.Field(nullable=True)
+    # on_ball_engagement fields (phase 7c): outcomes and descriptors only, never model covariates
+    player_in_possession_id: pl.Int32 = pa.Field(nullable=True)
+    associated_player_possession_event_id: pl.String = pa.Field(nullable=True)
+    force_backward: pl.Boolean = pa.Field(nullable=True)
+    beaten_by_possession: pl.Boolean = pa.Field(nullable=True)
+    beaten_by_movement: pl.Boolean = pa.Field(nullable=True)
+    stop_possession_danger: pl.Boolean = pa.Field(nullable=True)
+    reduce_possession_danger: pl.Boolean = pa.Field(nullable=True)
+    pressing_chain_end_type: pl.Categorical = pa.Field(nullable=True)
+    goal_side_start: pl.Boolean = pa.Field(nullable=True)
+    angle_of_engagement: pl.Float32 = pa.Field(nullable=True)  # degrees, provider frame
+    interplayer_distance_start_m: pl.Float32 = pa.Field(nullable=True, ge=0)
 
     class Config(_Strict.Config):
         unique = ["match_id", "event_id"]
@@ -674,6 +686,57 @@ class CoverExposure(_Strict):
         unique = ["match_id", "instant_id", "player_id"]
 
 
+ENGAGE_DROP_REASONS = [
+    "not_outfield_defender", "label_mismatch", "carrier_missing", "no_facing", "ball_missing",
+]  # fmt: skip
+
+
+class Engagements(_FiveHz):
+    """Every candidate `on_ball_engagement` at its 5 Hz frame `f0` (phase 7c, `shadow/engage.py`).
+
+    `drop_reason` is null for kept units. Positions are normalised to the carrier's attack.
+    `force_backward` is a provider **outcome**, never a covariate (O10).
+    """
+
+    match_id: pl.Int32
+    event_id: pl.String
+    period: pl.Int8 = pa.Field(isin=[1, 2])
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    carrier_id: pl.Int32 = pa.Field(nullable=True)
+    team_id: pl.Int32 = pa.Field(nullable=True)
+    possession_id: pl.Int32  # `frame_labels.possession_id` at f0 (per match); -1 without a label
+    sequence_id: pl.Int32  # -1 without a label
+    subtype: pl.Categorical
+    drop_reason: pl.Categorical = pa.Field(nullable=True, isin=ENGAGE_DROP_REASONS)
+    facing_cos: pl.Float32 = pa.Field(nullable=True, ge=-1, le=1)
+    width_hat: pl.Float32 = pa.Field(nullable=True, ge=0)
+    facing_measured_cos: pl.Float32 = pa.Field(nullable=True)
+    progress_m: pl.Float32 = pa.Field(nullable=True)
+    progress_3s_m: pl.Float32 = pa.Field(nullable=True)
+    progress_8s_m: pl.Float32 = pa.Field(nullable=True)
+    progress_truncated: pl.Boolean
+    lost_3s: pl.Boolean
+    force_backward: pl.Boolean = pa.Field(nullable=True)
+    dist_carrier_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    goal_side: pl.Boolean = pa.Field(nullable=True)
+    carrier_x_m: pl.Float32 = pa.Field(nullable=True)
+    carrier_y_m: pl.Float32 = pa.Field(nullable=True)
+    carrier_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    carrier_detected: pl.Boolean = pa.Field(nullable=True)
+    closing_speed: pl.Float32 = pa.Field(nullable=True)
+    n_def_between: pl.Int8 = pa.Field(nullable=True, ge=0)
+    phase_type: pl.Categorical = pa.Field(nullable=True)
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    ball_base_value: pl.Float32 = pa.Field(nullable=True, ge=0, le=1)
+    placebo_id: pl.Int32 = pa.Field(nullable=True)
+    placebo_facing_cos: pl.Float32 = pa.Field(nullable=True, ge=-1, le=1)
+    placebo_dist_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "event_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -694,6 +757,7 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "cover_lanes": CoverLanes,
     "cover_shadow": CoverShadow,
     "cover_exposure": CoverExposure,
+    "engagements": Engagements,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

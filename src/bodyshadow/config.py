@@ -218,6 +218,32 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "seed",
         }
     ),
+    "engage": frozenset(
+        {
+            "subtypes",
+            "subtype_arm",
+            "facing_max_lag_s",
+            "horizon_s",
+            "horizon_arms_s",
+            "ball_gap_s",
+            "progress_threshold_m",
+            "lost_window_s",
+            "min_units",
+            "placebo_min_dist_m",
+            "spline_df_x",
+            "spline_df_y",
+            "bootstrap_reps",
+            "lomo_sign_share",
+            "mde_effects",
+            "mde_reps",
+            "mde_bootstrap_reps",
+            "mde_gate_effect",
+            "mde_gate_power",
+            "threat_corr_flag",
+            "calibration_ball_dist_m",
+            "seed",
+        }
+    ),
     "synth": frozenset(
         {
             "seed",

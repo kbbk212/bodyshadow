@@ -91,6 +91,19 @@ def test_events_typed_and_not_renormalised(raw_root):
     assert mirrored["y_start_cm"][0] == -first["y_start_cm"]
 
 
+def test_engagement_fields_typed_and_only_on_engagements(raw_root):
+    ev = raw.read_events(_files(raw_root).events, MATCH_ID)
+    eng = ev.filter(pl.col("event_type") == "on_ball_engagement").row(0, named=True)
+    assert eng["player_in_possession_id"] == 202 and eng["player_id"] == 103
+    assert eng["associated_player_possession_event_id"] == "8_2"
+    assert eng["force_backward"] is True and eng["beaten_by_possession"] is False
+    assert eng["pressing_chain_end_type"] == "regain" and eng["goal_side_start"] is True
+    assert eng["angle_of_engagement"] == pytest.approx(-44.01)
+    assert eng["interplayer_distance_start_m"] == pytest.approx(3.32)
+    rest = ev.filter(pl.col("event_type") != "on_ball_engagement")
+    assert rest["force_backward"].null_count() == rest.height
+
+
 def test_phases_and_players_tables(raw_root):
     f = _files(raw_root)
     ph = raw.read_phases(f.phases, MATCH_ID)

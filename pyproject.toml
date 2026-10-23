@@ -77,4 +77,5 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 # better unwrapped. Library code (src/) and pipeline stages stay at 100 columns.
 "scripts/audit/*" = ["E501"]
 "scripts/pose_report.py" = ["E501"]  # a report generator: long Markdown sentences, like the audit
+"scripts/facing_eval.py" = ["E501"]  # the 7c report generator, same reason
 "tests/*" = ["E501"]

@@ -257,4 +257,34 @@ also says "report and stop", and §8.1 takes precedence.
 
 ## 10. Deviations
 
-None yet.
+**Implementation clarifications (23 Oct, written with the code, before the first real-data run of
+`facing_eval`).** None changes a definition, threshold, test or the decision rule above; each fixes
+a detail this plan left open. `build_engagements` had already run (unit counts, coverage and the
+leak cross-tab were seen; no facing-vs-outcome number).
+
+- **C1 – drop order.** The drop rules are applied as not outfield defender → `f0` label not the
+  carrier's team → carrier missing → facing missing → ball missing. A unit counts under the first
+  rule it fails. Rows with a missing covariate would be dropped (complete cases), but at build time
+  none were.
+- **C2 – bootstrap by cluster sums.** The design is fixed, so each replicate's coefficient is
+  computed from per-possession `X'X` and `X'y` blocks weighted by the replicate's draw counts. A
+  test checks that this equals refitting OLS on the resampled rows. A dummy level missing from a
+  replicate is handled with a pseudo-inverse, and facing stays identified.
+- **C3 – MDE draws.** The 400 bootstrap draws are drawn once and shared by every simulated
+  replicate. Only the outcome changes between replicates.
+- **C4 – H2 residual model.** The H1 model without facing (with match fixed effects) is fitted
+  once on all primary units.
+  - A player-match's position group is the mode over its units.
+  - Habits come from `scripts.validate.habits`, cached to `outputs/phase7c/`.
+- **C5 – where the code lives.** The models are in `shadow/payoff.py` (tested), and
+  `scripts/facing_eval.py` only orchestrates.
+- **C6 – attenuation γ.** Phase 6b stored the facing errors, not the predictions. The LOMO facing
+  models are refitted with the 6b code (same features, same XGBoost settings) to get
+  out-of-sample predicted cosines, and `dist_ball ≤ 5 m` selects the rows.
+- **C7 – logit arms.** Weighted Newton refits on the same bootstrap draws; replicates that fail to
+  converge are counted and reported.
+- **C8 – figure.** The decile intervals come from a possession bootstrap of each decile's mean
+  residual (1,000 draws).
+- **C9 – leak check.** `stop_possession_danger` is set only on engagements whose possession did not
+  end in a successful pass (0 of 10,196), so it is an outcome marker (`00_data_source.md` O12).
+  It was never a covariate, and nothing changes.

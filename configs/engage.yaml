@@ -1,0 +1,24 @@
+# Does facing pay off? (phase 7c): facing at an engagement vs the ball carrier's progress.
+# Pre-registered in docs/phase7c_analysis_plan.md (23 Oct) - change a value only via its Deviations.
+subtypes: [pressure, pressing, counter_press, recovery_press]
+subtype_arm: [other]               # added in the "subtype other" arm
+facing_max_lag_s: 0.1              # unit frame = nearest 5 Hz frame
+horizon_s: 5.0
+horizon_arms_s: [3.0, 8.0]
+ball_gap_s: 0.4                    # nearest non-null ball inside [f0, f1]
+progress_threshold_m: 10.0         # binary arm
+lost_window_s: 3.0
+min_units: 10                      # per player-match, H2
+placebo_min_dist_m: 8.0
+spline_df_x: 4
+spline_df_y: 3
+bootstrap_reps: 2000
+lomo_sign_share: 0.8
+mde_effects: [0.0, 0.25, 0.5, 1.0, 2.0]   # metres of progress per +0.1 cos
+mde_reps: 200
+mde_bootstrap_reps: 400
+mde_gate_effect: 1.0
+mde_gate_power: 0.5
+threat_corr_flag: 0.5              # |rho(facing, carrier threat)| above this is reported
+calibration_ball_dist_m: 5.0       # attenuation arm: 6b training rows this close to the ball
+seed: 23

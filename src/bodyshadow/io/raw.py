@@ -476,6 +476,19 @@ def read_events(path: Path, match_id: int, y_mirror: bool = False) -> pl.DataFra
         _to_bool("lead_to_goal"),
         _to_bool("fully_extrapolated"),
         _to_bool("is_pass_reception_matched"),
+        # on_ball_engagement fields (phase 7c): outcomes and descriptors only, never covariates.
+        # `angle_of_engagement` stays in the provider frame (no y mirror applies to an angle here).
+        _int("player_in_possession_id"),
+        pl.col("associated_player_possession_event_id").cast(pl.String),
+        _to_bool("force_backward"),
+        _to_bool("beaten_by_possession"),
+        _to_bool("beaten_by_movement"),
+        _to_bool("stop_possession_danger"),
+        _to_bool("reduce_possession_danger"),
+        pl.col("pressing_chain_end_type").cast(pl.Categorical),
+        _to_bool("goal_side_start"),
+        _f("angle_of_engagement").cast(pl.Float32),
+        _f("interplayer_distance_start").cast(pl.Float32).alias("interplayer_distance_start_m"),
     )
     if y_mirror:
         ycols = ["y_start_cm", "y_end_cm", "targeted_y_reception_cm"]

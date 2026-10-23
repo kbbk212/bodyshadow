@@ -22,6 +22,24 @@ KEYS = ["match_id", "frame", "player_id"]
 TARGET_COLS = ("omega", "projected_width_m", "dV", "facing_rel_cos", "facing_rel_sin")
 
 
+def relative_facing(rows: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Body facing (`facing_cos/sin`) relative to the tracked defender->ball direction.
+
+    `rows` carries `facing_cos, facing_sin, x_m, y_m, ball_x_m, ball_y_m` in one (normalised) frame;
+    the facing is rotated by minus the defender->ball angle. NaN where any input is missing.
+    """
+    ux, uy = (
+        (rows["ball_x_m"] - rows["x_m"]).cast(pl.Float32).fill_null(np.nan).to_numpy(),
+        (rows["ball_y_m"] - rows["y_m"]).cast(pl.Float32).fill_null(np.nan).to_numpy(),
+    )
+    n = np.hypot(ux, uy)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ux, uy = np.where(n > 0, ux / n, np.nan), np.where(n > 0, uy / n, np.nan)
+    fc = rows["facing_cos"].cast(pl.Float32).fill_null(np.nan).to_numpy()
+    fs = rows["facing_sin"].cast(pl.Float32).fill_null(np.nan).to_numpy()
+    return (fc * ux + fs * uy).astype(np.float32), (fs * ux - fc * uy).astype(np.float32)
+
+
 def attach_targets(
     feats: pl.LazyFrame, occlusion: pl.LazyFrame, delta_v: pl.LazyFrame
 ) -> tuple[pl.DataFrame, dict]:
@@ -41,18 +59,7 @@ def attach_targets(
     n_occ = occlusion.select(pl.len()).collect().item()
     usable = joined.filter(pl.col("omega").is_not_null())
 
-    # facing relative to the tracked defender->ball direction: rotate by minus that angle
-    ux, uy = (
-        (usable["ball_x_m"] - usable["x_m"]).to_numpy(),
-        (usable["ball_y_m"] - usable["y_m"]).to_numpy(),
-    )
-    n = np.hypot(ux, uy)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        ux, uy = np.where(n > 0, ux / n, np.nan), np.where(n > 0, uy / n, np.nan)
-    fc = usable["facing_cos"].cast(pl.Float32).fill_null(np.nan).to_numpy()
-    fs = usable["facing_sin"].cast(pl.Float32).fill_null(np.nan).to_numpy()
-    rel_cos = (fc * ux + fs * uy).astype(np.float32)
-    rel_sin = (fs * ux - fc * uy).astype(np.float32)
+    rel_cos, rel_sin = relative_facing(usable)
     out = usable.drop("facing_cos", "facing_sin").with_columns(
         pl.Series("facing_rel_cos", rel_cos).fill_nan(None),
         pl.Series("facing_rel_sin", rel_sin).fill_nan(None),
