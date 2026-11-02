@@ -70,6 +70,8 @@ Share of 200 replicates detected, two-sided at 0.05 / 6. Effects in m per SD.
 
 Passes at out-of-match R² >= 0.2 both ways.
 
+**Too weak to decide:** this check trained on about 450 rows and failed even on facing, which Phase 6 estimates from about 92,000. Phase 7l redoes it with about 45,000 training rows (`docs/phase7l_results.md`).
+
 | position | R² each way | player-mean correlation (players) | bridge |
 |---|---|---|---|
 | Side-on | +0.07 / +0.12 | +0.43 (53) | fail |

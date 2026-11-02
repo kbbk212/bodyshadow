@@ -265,6 +265,7 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "halvings",
             "holm_alpha",
             "power",
+            "transfer",
             "seed",
         }
     ),

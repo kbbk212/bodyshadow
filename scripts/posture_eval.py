@@ -475,6 +475,8 @@ def report(res: dict, cfg: Config) -> str:
         "",
         f"Passes at out-of-match R² >= {cfg.posture.bridge_min_r2:g} both ways.",
         "",
+        "**Too weak to decide:** this check trained on about 450 rows and failed even on facing, which Phase 6 estimates from about 92,000. Phase 7l redoes it with about 45,000 training rows (`docs/phase7l_results.md`).",
+        "",
         "| position | R² each way | player-mean correlation (players) | bridge |",
         "|---|---|---|---|",
         *q3,

@@ -114,4 +114,10 @@ real bodies on the pose matches: the coefficient with measured vs estimated valu
 
 ## 9. Deviations
 
-None yet.
+**G0 failed (2 Nov), investigated as §2 requires; no definition, threshold or test changed.** Facing's out-of-match R² at the
+moments was +0.04 / +0.10. The diagnostic in `docs/phase7l_results.md` used body measurements only, no outcome. It found no bug: the
+error size is about the same on all rows within 3 m of the ball and at the moments, while the share of variation explained falls at
+first arrival. No fresh measure passes G1 and G2, so **per §2 the phase stops at the bridge**, and the 18 matches stay untouched by
+any body-position test.
+
+Lean reached +0.19 / +0.18 against the 0.2 bar; the bar is not lowered.

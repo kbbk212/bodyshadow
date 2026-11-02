@@ -17,3 +17,14 @@ halvings: 100
 holm_alpha: 0.05
 power: {effects_m_per_sd: [0.0, 0.5, 1.0, 2.0, 3.0], reps: 200, bootstrap_reps: 1000, gate_effect: 1.0, gate: 0.5}
 seed: 37
+# Phase 7l (docs/phase7l_analysis_plan.md): body position learned from 3D, tested on 2D
+transfer:
+  train_ball_m: 15.0
+  min_r2: 0.2
+  min_gain_r2: 0.05
+  min_player_moments: 5
+  min_moments_player_match: 10
+  halves_seed: 41
+  power_effects_m_per_sd: [0.0, 0.25, 0.5, 1.0, 2.0]
+  power_gate_effect: 0.5
+  power_gate: 0.5
