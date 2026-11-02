@@ -823,6 +823,66 @@ class PassOpportunities(_Strict):
         unique = ["match_id", "event_id", "player_id"]
 
 
+CLOSEUP_DROPS = [
+    "label_mismatch",
+    "no_features",
+    "undetected",
+    "unusable",
+    "no_outcome",
+    "covariate",
+]
+
+
+class Closeups(_FiveHz):
+    """Phase 7k, pose matches: close-range moments and the defender's real body position there.
+
+    `variant` is `3m` (primary), `2m`, `4m`, `engagement` or `3m_settle` (body 0.4 s later).
+    `drop_reason` is null for kept rows. `p1..p7` and `knee` are defined in `pose/posture.py`.
+    """
+
+    match_id: pl.Int32
+    variant: pl.Categorical
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    carrier_id: pl.Int32
+    team_id: pl.Int32 = pa.Field(nullable=True)
+    period: pl.Int8 = pa.Field(isin=[1, 2])
+    possession_id: pl.Int32
+    drop_reason: pl.Categorical = pa.Field(nullable=True, isin=CLOSEUP_DROPS)
+    dist_carrier_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    goal_side: pl.Boolean = pa.Field(nullable=True)
+    carrier_x_m: pl.Float32 = pa.Field(nullable=True)
+    carrier_y_m: pl.Float32 = pa.Field(nullable=True)
+    carrier_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    carrier_advancing: pl.Boolean = pa.Field(nullable=True)
+    closing_speed: pl.Float32 = pa.Field(nullable=True)
+    defender_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    n_def_between: pl.Int8 = pa.Field(nullable=True, ge=0)
+    phase_type: pl.Categorical = pa.Field(nullable=True)
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    progress_m: pl.Float32 = pa.Field(nullable=True)
+    progress_truncated: pl.Boolean
+    progress_before_m: pl.Float32 = pa.Field(nullable=True)
+    lost_3s: pl.Boolean
+    shot_10s: pl.Boolean
+    p1: pl.Float32 = pa.Field(nullable=True)
+    p2: pl.Float32 = pa.Field(nullable=True)
+    p3: pl.Float32 = pa.Field(nullable=True)
+    p4: pl.Float32 = pa.Field(nullable=True)
+    p5: pl.Float32 = pa.Field(nullable=True)
+    p6: pl.Float32 = pa.Field(nullable=True)
+    p7: pl.Float32 = pa.Field(nullable=True)
+    knee: pl.Float32 = pa.Field(nullable=True)
+    placebo_id: pl.Int32 = pa.Field(nullable=True)
+    placebo_dist_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    placebo_p2: pl.Float32 = pa.Field(nullable=True)
+    placebo_p3: pl.Float32 = pa.Field(nullable=True)
+    placebo_p7: pl.Float32 = pa.Field(nullable=True)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "variant", "frame", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -847,6 +907,7 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "press_lanes": PressLanes,
     "press_shadow": PressShadow,
     "pass_opportunities": PassOpportunities,
+    "closeups": Closeups,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

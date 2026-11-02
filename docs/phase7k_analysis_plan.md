@@ -159,4 +159,15 @@ No per-player ranking is produced at any outcome.
 
 ## 10. Deviations
 
-None yet.
+**Implementation clarifications (2 Nov, written with the code, before the first run of `posture_eval`).**
+None changes a definition, threshold, test or the decision rule. `build_closeups` had already run: moment
+counts and drop reasons were seen (922 kept: 450 + 472), no body position or outcome.
+
+- **C1 – fixed effects.** Each player is in one pose match, so match effects are nested in player effects; with
+  player effects the match dummies are omitted (the same model). The "no player effects" arm uses match and
+  position-group dummies.
+- **C2 – coefficient scale.** "Per SD" uses the SD over that fit's rows.
+- **C3 – dose-response direction.** The steps are counted in the direction of the fitted coefficient.
+- **C4 – worked example.** The figure draws the kept moments nearest the 10th and 90th percentile of crouch (P2),
+  fixed now whatever Q1 shows.
+- **C5 – shot within 10 s.** Reported as the rate in the bottom and top third of each measure, no test.

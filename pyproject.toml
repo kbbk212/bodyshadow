@@ -81,4 +81,5 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 "scripts/pcoe_eval.py" = ["E501"]  # the 7e report generator, same reason
 "scripts/press_eval.py" = ["E501"]  # the 7d report generator, same reason
 "scripts/ioe_eval.py" = ["E501"]  # the 7f report generator, same reason
+"scripts/posture_eval.py" = ["E501"]  # the 7k report generator, same reason
 "tests/*" = ["E501"]

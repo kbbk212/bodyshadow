@@ -1,0 +1,19 @@
+# Body positioning at close range (phase 7k). Pre-registered in docs/phase7k_analysis_plan.md (2 Nov):
+# change a value only via its Deviations.
+close_m: 3.0
+gap_s: 2.0
+still_speed_mps: 0.5
+gate_snr: 2.0
+placebo_min_dist_m: 8.0
+before_window_s: 2.0
+shot_window_s: 10.0
+min_half_moments: 5
+settle_offset_s: 0.4               # arm
+close_arms_m: [2.0, 4.0]
+quintile_min_steps: 3
+bridge_min_r2: 0.2
+bootstrap_reps: 2000
+halvings: 100
+holm_alpha: 0.05
+power: {effects_m_per_sd: [0.0, 0.5, 1.0, 2.0, 3.0], reps: 200, bootstrap_reps: 1000, gate_effect: 1.0, gate: 0.5}
+seed: 37

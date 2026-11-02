@@ -247,6 +247,27 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "seed",
         }
     ),
+    "posture": frozenset(
+        {
+            "close_m",
+            "gap_s",
+            "still_speed_mps",
+            "gate_snr",
+            "placebo_min_dist_m",
+            "before_window_s",
+            "shot_window_s",
+            "min_half_moments",
+            "settle_offset_s",
+            "close_arms_m",
+            "quintile_min_steps",
+            "bridge_min_r2",
+            "bootstrap_reps",
+            "halvings",
+            "holm_alpha",
+            "power",
+            "seed",
+        }
+    ),
     "synth": frozenset(
         {
             "seed",
