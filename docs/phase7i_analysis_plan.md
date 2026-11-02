@@ -100,4 +100,18 @@ No per-player ranking is published without the last row and the user's decision.
 
 ## 9. Deviations
 
-None yet.
+**Implementation clarifications (2 Nov, written with the code, before the first run of `space_eval`).** None changes a definition, threshold, test or the
+decision rule.
+
+- **C1 – ghost velocity.** A ghost moves with the defender's actual velocity, so value over ghost compares position only. A still ghost against a moving player would
+  build in a bias.
+- **C2 – 2 Hz on the 5 Hz grid.** Frames at 0.0 and 0.4 s of each second (ties to the earlier frame, as `select_2hz`); 1 Hz is the first of those.
+- **C3 – all 22 listed.** Exactly 22 tracked players; frames after a red card are dropped.
+- **C4 – T1's half floor.** `ioe_eval.t1` keeps its 30-unit half minimum; since a qualifying player-match has ≥ 600 frames, it never binds.
+- **C5 – shot's possession.** Through the shot event's phase and `sequences`; a shot with no matching sequence is left out of the target.
+- **C6 – role.** `players.role_name` includes "Substitute", which carries no side or line; those players' ghosts rely on the position group and the situation. The ghost report shows
+  the cost.
+- **D1 – checks after the run, reported as such (no definition, threshold or test changed).** The negative control's fail led to the rank correlation of exposure with ball danger
+  (0.93), which explains it. Reach arms almost equal the base because a shared reach cancels outside the reach radius (correlation of exposures > 0.9999; max difference 0.018 on a mean of 10.2): no bug.
+  The power table adds the shift to real values, so its 0 SD row is not a false-positive rate.
+- **C7 – arms' thresholds.** At 1 Hz a player-match qualifies with ≥ 300 frames (the same 5 min). V1 in arms uses 300 bootstrap refits.

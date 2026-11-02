@@ -1001,6 +1001,42 @@ class RunUnits(_FiveHz):
         unique = ["match_id", "event_id"]
 
 
+class SpaceFrames(_Strict):
+    """Phase 7i, per 2 Hz frame: the dangerous space the attack controls (`space/control.py`)."""
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    possession_id: pl.Int32
+    exposure: pl.Float32 = pa.Field(ge=0)
+    exposure_body: pl.Float32 = pa.Field(ge=0)
+    exposure_body_measured: pl.Float32 = pa.Field(nullable=True, ge=0)
+    ball_danger: pl.Float32 = pa.Field(ge=0, le=1)
+    shot_10s: pl.Boolean
+    n_detected: pl.Int8 = pa.Field(ge=0)
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "frame"]
+
+
+class SpaceValues(_Strict):
+    """Phase 7i, per 2 Hz frame and outfield defender: value over the ghost and remove-one."""
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    team_id: pl.Int32
+    detected: pl.Boolean
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    remove_one: pl.Float32
+    dsv: pl.Float32
+    dsv_body: pl.Float32
+    ghost_error_m: pl.Float32 = pa.Field(ge=0)
+    responsible: pl.Boolean
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "frame", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -1029,6 +1065,8 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "behaviour_units": BehaviourUnits,
     "arrival_units": ArrivalUnits,
     "run_units": RunUnits,
+    "space_frames": SpaceFrames,
+    "space_values": SpaceValues,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

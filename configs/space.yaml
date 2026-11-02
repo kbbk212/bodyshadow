@@ -1,0 +1,23 @@
+# Dangerous-space value (phase 7i). Pre-registered in docs/phase7i_analysis_plan.md (2 Nov):
+# change a value only via its Deviations. None of these is tuned on a result.
+hz: 2
+arm_hz: 1
+grid_m: 2.0
+tau_s: 0.5
+ball_reach_m: 25.0
+reaction_s: 0.3
+v_max_mps: 7.0
+reach_m: 0.70
+turn_cost_s: 0.3
+min_frames: 600
+min_frames_arm: 300
+min_detected_arm: 15
+danger: {window_s: 10.0, window_arms_s: [5.0, 15.0]}
+ghost: {n_splits: 5, max_depth: 4, n_estimators: 300, learning_rate: 0.05, seed: 29}
+arms: {tau_s: [0.3, 0.8], reach_m: [0.0, 0.5], ball_reach_m: [15.0, 40.0, null]}
+bootstrap_reps: 2000
+arm_bootstrap_reps: 1000
+lomo_sign_share: 0.8
+negative_bins: 20
+power: {reps: 200, bootstrap_reps: 500, shifts_sd: [0.0, 0.25, 0.5, 1.0], gate_shift_sd: 0.5, gate: 0.5}
+seed: 53

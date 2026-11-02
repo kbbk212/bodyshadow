@@ -294,6 +294,31 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "seed",
         }
     ),
+    "space": frozenset(
+        {
+            "hz",
+            "arm_hz",
+            "grid_m",
+            "tau_s",
+            "ball_reach_m",
+            "reaction_s",
+            "v_max_mps",
+            "reach_m",
+            "turn_cost_s",
+            "min_frames",
+            "min_frames_arm",
+            "min_detected_arm",
+            "danger",
+            "ghost",
+            "arms",
+            "bootstrap_reps",
+            "arm_bootstrap_reps",
+            "lomo_sign_share",
+            "negative_bins",
+            "power",
+            "seed",
+        }
+    ),
     "synth": frozenset(
         {
             "seed",
