@@ -79,4 +79,17 @@ No per-player ranking is published without the last row and the user's decision.
 
 ## 8. Deviations
 
-None yet.
+Clarifications only, written after the latency table was built and **before any gate, trait test or summary of the latencies was computed**:
+
+- **C1, hold inside the window.** The hold has to finish inside the 1.5 s, in the real and the placebo window alike, so the latest possible onset is 1.2 s. Anything later is censored at 1.5 s.
+- **C2, G1's rows.** The two shares compare the same moments: those that also have a placebo. Possessions are resampled within each match, as in 7c–7j.
+- **C3, G0's bootstrap** is over possessions on the same footing, 2,000 draws. A pose window is usable when every joint has at least 80 % of its frames; gaps are filled linearly. The 3D hold is 3 frames at 25 fps.
+- **C4, team-match in (c).** The team-match term is the median latency over all of that team's moments in that match, the median counterpart of 7f's team mean. Position centring is weighted by moments, as in 7e and 7f.
+- **C5, T1's half.** A half needs at least 30 moments, 7f's `min_half_opportunities`; bootstrap seed and the 5th-percentile rule are 7f's.
+- **C6, T2's other matches.** The median is over the player's pooled moments from their other qualifying matches. IOE and PCOE are the raw per-match values from 7f and 7e (variant a), then centred on position group with the latency.
+- **C7, the moment-level logistic** uses 7f's primary rows (detected, not lofted, inside the margin window) and its restricted cubic spline, on the moments that join to them. It is a point estimate only.
+
+**Post hoc, written after seeing T1 and before running it:**
+
+- **D1, the cap.** 93.1 % of player-matches have a median latency at the 1.5 s cap, because most moments have no onset. The pre-registered median therefore hardly varies, and the power simulation, which shifts the final values, never meets the cap, so its 1.00 overstates the test. The ladder's result is reported unchanged. Added, deciding nothing: T1, placebo and T2 on the **mean** of the capped latency; the same on moments within 10 m of the path end, including the median, because that arm's placebo was not in the plan; G1 on those moments; and a power simulation in which the player effect (SD 0.1 s and 0.25 s) moves each moment's latency before the cap. Any lead from D1 is post hoc on the same 20 matches, with no held-out data left to confirm it.
+- **D1, addition, after seeing its first power table.** Moving every moment gave power 1.00, because it also pulls moments with no onset under the cap, which hands the median a variation a real difference in reaction speed would not produce. Added the same simulation moving only the moments with an onset. Both are reported.

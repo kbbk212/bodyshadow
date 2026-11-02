@@ -1,0 +1,18 @@
+# Reaction speed (phase 7g). Pre-registered in docs/phase7g_analysis_plan.md (2 Nov):
+# change a value only via its Deviations.
+max_dist_m: 20.0
+window_s: 1.5
+dv_mps: 1.0
+dv_arms_mps: [0.5, 1.5]
+hold_s: 0.3
+hold_3d_s: 0.12
+yaw_rate_dps: 90.0
+acc_mps2: 2.0
+min_moments: 30
+near_arm_m: 10.0
+ball_arm_s: 1.0
+g0_min_rho: 0.5
+g0_min_lo: 0.3
+bootstrap_reps: 2000
+power: {reps: 200, bootstrap_reps: 500, shifts_sd: [0.0, 0.25, 0.5, 1.0], gate_shift_sd: 0.5, gate: 0.5}
+seed: 59

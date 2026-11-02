@@ -1037,6 +1037,32 @@ class SpaceValues(_Strict):
         unique = ["match_id", "frame", "player_id"]
 
 
+class Reactions(_Strict):
+    """Phase 7g, one row per (kept pass, outfield defender detected in the window): latencies."""
+
+    match_id: pl.Int32
+    event_id: pl.String  # the pass
+    player_id: pl.Int32
+    team_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)  # release
+    possession_id: pl.Int32
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    dist_target_m: pl.Float32 = pa.Field(ge=0)
+    speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    latency_s: pl.Float32 = pa.Field(ge=0)
+    censored: pl.Boolean
+    latency_low_dv_s: pl.Float32 = pa.Field(ge=0)
+    latency_high_dv_s: pl.Float32 = pa.Field(ge=0)
+    latency_ball_s: pl.Float32 = pa.Field(nullable=True, ge=0)
+    latency_pre_s: pl.Float32 = pa.Field(nullable=True, ge=0)
+    censored_pre: pl.Boolean = pa.Field(nullable=True)
+    latency_3d_s: pl.Float32 = pa.Field(nullable=True, ge=0)
+    censored_3d: pl.Boolean = pa.Field(nullable=True)
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "event_id", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -1067,6 +1093,7 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "run_units": RunUnits,
     "space_frames": SpaceFrames,
     "space_values": SpaceValues,
+    "reactions": Reactions,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {
