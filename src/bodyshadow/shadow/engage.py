@@ -36,7 +36,8 @@ PROVIDER_FIELDS = (
     "force_backward", "beaten_by_possession", "beaten_by_movement", "stop_possession_danger",
     "reduce_possession_danger", "pressing_chain", "pressing_chain_end_type", "goal_side_start",
     "angle_of_engagement", "interplayer_distance_start_m", "lead_to_shot", "lead_to_goal",
-    "xthreat", "xpass_completion", "high_pass", "pass_outcome", "possession_danger",
+    "xthreat", "xpass_completion", "high_pass", "pass_outcome", "possession_danger", "targeted",
+    "received", "dangerous",
 )  # fmt: skip
 PROVIDER_PREFIXES = ("beaten_", "xloss_", "pressing_chain", "xthreat", "lead_to_")
 EVENT_COLS = (

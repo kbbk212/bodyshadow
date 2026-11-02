@@ -489,6 +489,11 @@ def read_events(path: Path, match_id: int, y_mirror: bool = False) -> pl.DataFra
         _to_bool("goal_side_start"),
         _f("angle_of_engagement").cast(pl.Float32),
         _f("interplayer_distance_start").cast(pl.Float32).alias("interplayer_distance_start_m"),
+        # off_ball_run fields (phase 7j): outcomes and descriptors only, never covariates
+        _f("duration").cast(pl.Float32).alias("duration_s"),
+        _to_bool("targeted"),
+        _to_bool("received"),
+        _to_bool("dangerous"),
     )
     if y_mirror:
         ycols = ["y_start_cm", "y_end_cm", "targeted_y_reception_cm"]

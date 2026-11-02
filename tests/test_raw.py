@@ -91,6 +91,13 @@ def test_events_typed_and_not_renormalised(raw_root):
     assert mirrored["y_start_cm"][0] == -first["y_start_cm"]
 
 
+def test_run_fields_typed(raw_root):
+    ev = raw.read_events(_files(raw_root).events, MATCH_ID)
+    eng = ev.filter(pl.col("event_type") == "on_ball_engagement").row(0, named=True)
+    assert eng["duration_s"] == pytest.approx(0.1)
+    assert eng["targeted"] is None and eng["received"] is None and eng["dangerous"] is None
+
+
 def test_engagement_fields_typed_and_only_on_engagements(raw_root):
     ev = raw.read_events(_files(raw_root).events, MATCH_ID)
     eng = ev.filter(pl.col("event_type") == "on_ball_engagement").row(0, named=True)

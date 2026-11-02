@@ -38,7 +38,7 @@ ENGAGE_COLS = [
     "player_in_possession_id", "associated_player_possession_event_id", "force_backward",
     "beaten_by_possession", "beaten_by_movement", "stop_possession_danger",
     "reduce_possession_danger", "pressing_chain_end_type", "goal_side_start", "angle_of_engagement",
-    "interplayer_distance_start",
+    "interplayer_distance_start", "duration", "targeted", "received", "dangerous",
 ]  # fmt: skip
 
 
@@ -113,7 +113,7 @@ def write_raw_match(root: Path, match_id: int = MATCH_ID, n_frames: int = 200) -
         ["9_0", 4, match_id, "on_ball_engagement", "pressure", 2, 120, 121, "103.0", HOME, 1, -2.5,
          1.0, -2.0, 1.0, None, None, None, None, None, None, None, None, None, None, None, None,
          None, None, None, None, "False", None, "202.0", "8_2", "True", "False", "False", "False", "True",
-         "regain", "True", "-44.01", "3.32"]
+         "regain", "True", "-44.01", "3.32", "0.1", None, None, None]
     )  # fmt: skip
     with (mdir / f"{match_id}_dynamic_events.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)

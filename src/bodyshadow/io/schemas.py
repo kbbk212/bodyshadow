@@ -136,6 +136,11 @@ class Events(_Strict):
     goal_side_start: pl.Boolean = pa.Field(nullable=True)
     angle_of_engagement: pl.Float32 = pa.Field(nullable=True)  # degrees, provider frame
     interplayer_distance_start_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    # off_ball_run fields (phase 7j): outcomes and descriptors only, never model covariates
+    duration_s: pl.Float32 = pa.Field(nullable=True, ge=0)
+    targeted: pl.Boolean = pa.Field(nullable=True)
+    received: pl.Boolean = pa.Field(nullable=True)
+    dangerous: pl.Boolean = pa.Field(nullable=True)
 
     class Config(_Strict.Config):
         unique = ["match_id", "event_id"]
@@ -883,6 +888,119 @@ class Closeups(_FiveHz):
         unique = ["match_id", "variant", "frame", "player_id"]
 
 
+class BehaviourUnits(_FiveHz):
+    """Phase 7j, family E at `f0`: 7c's kept engagements with the behaviours."""
+
+    match_id: pl.Int32
+    event_id: pl.String
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    team_id: pl.Int32
+    possession_id: pl.Int32
+    subtype: pl.Categorical
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    phase_type: pl.Categorical = pa.Field(nullable=True)
+    progress_m: pl.Float32 = pa.Field(nullable=True)
+    progress_3s_m: pl.Float32 = pa.Field(nullable=True)
+    progress_8s_m: pl.Float32 = pa.Field(nullable=True)
+    progress_before_m: pl.Float32 = pa.Field(nullable=True)
+    lost_3s: pl.Boolean
+    shot_10s: pl.Boolean
+    dist_carrier_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    goal_side: pl.Boolean = pa.Field(nullable=True)
+    carrier_x_m: pl.Float32 = pa.Field(nullable=True)
+    carrier_y_m: pl.Float32 = pa.Field(nullable=True)
+    carrier_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    carrier_detected: pl.Boolean = pa.Field(nullable=True)
+    closing_speed: pl.Float32 = pa.Field(nullable=True)
+    n_def_between: pl.Int8 = pa.Field(nullable=True, ge=0)
+    defender_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    e2: pl.Float32 = pa.Field(nullable=True)
+    e4: pl.Float32 = pa.Field(nullable=True)
+    cover_dist_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    n_within_3: pl.Int8 = pa.Field(nullable=True, ge=0)
+    n_within_5: pl.Int8 = pa.Field(nullable=True, ge=0)
+    n_within_8: pl.Int8 = pa.Field(nullable=True, ge=0)
+    e7: pl.Boolean = pa.Field(nullable=True)
+    facing_cos: pl.Float32 = pa.Field(nullable=True, ge=-1, le=1)
+    placebo_facing_cos: pl.Float32 = pa.Field(nullable=True, ge=-1, le=1)
+    placebo_dist_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "event_id"]
+
+
+class ArrivalUnits(_FiveHz):
+    """Phase 7j, E3: engagements at arrival (first frame within `behaviour.arrival_m`)."""
+
+    match_id: pl.Int32
+    event_id: pl.String
+    frame: pl.Int32 = pa.Field(ge=0)
+    player_id: pl.Int32
+    team_id: pl.Int32 = pa.Field(nullable=True)
+    possession_id: pl.Int32
+    subtype: pl.Categorical
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    phase_type: pl.Categorical = pa.Field(nullable=True)
+    progress_m: pl.Float32 = pa.Field(nullable=True)
+    progress_before_m: pl.Float32 = pa.Field(nullable=True)
+    lost_3s: pl.Boolean
+    shot_10s: pl.Boolean
+    dist_carrier_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    goal_side: pl.Boolean = pa.Field(nullable=True)
+    carrier_x_m: pl.Float32 = pa.Field(nullable=True)
+    carrier_y_m: pl.Float32 = pa.Field(nullable=True)
+    carrier_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    closing_speed: pl.Float32 = pa.Field(nullable=True)
+    n_def_between: pl.Int8 = pa.Field(nullable=True, ge=0)
+    defender_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    e3: pl.Float32 = pa.Field(nullable=True)
+    placebo_e3: pl.Float32 = pa.Field(nullable=True)
+    placebo_dist_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "event_id"]
+
+
+class RunUnits(_FiveHz):
+    """Phase 7j, family R: off-ball runs and the responsible defender (nearest at `f0`)."""
+
+    match_id: pl.Int32
+    event_id: pl.String
+    frame: pl.Int32 = pa.Field(ge=0)
+    runner_id: pl.Int32
+    player_id: pl.Int32  # the responsible defender
+    team_id: pl.Int32
+    possession_id: pl.Int32
+    subtype: pl.Categorical = pa.Field(nullable=True)
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    phase_type: pl.Categorical = pa.Field(nullable=True)
+    duration_s: pl.Float32 = pa.Field(ge=0)
+    targeted: pl.Boolean
+    received: pl.Boolean
+    dangerous: pl.Boolean
+    shot_10s: pl.Boolean
+    progress_before_m: pl.Float32 = pa.Field(nullable=True)
+    runner_x_m: pl.Float32
+    runner_y_m: pl.Float32
+    dist_start_m: pl.Float32 = pa.Field(ge=0)
+    defender_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    runner_speed: pl.Float32 = pa.Field(nullable=True, ge=0)
+    goal_side_at_f0: pl.Boolean
+    r1: pl.Float32 = pa.Field(nullable=True)
+    r2: pl.Boolean = pa.Field(nullable=True)
+    r3: pl.Float32 = pa.Field(nullable=True, ge=0)
+    r1_short: pl.Float32 = pa.Field(nullable=True)
+    r2_short: pl.Boolean = pa.Field(nullable=True)
+    r3_short: pl.Float32 = pa.Field(nullable=True, ge=0)
+    r1_long: pl.Float32 = pa.Field(nullable=True)
+    r2_long: pl.Boolean = pa.Field(nullable=True)
+    r3_long: pl.Float32 = pa.Field(nullable=True, ge=0)
+
+    class Config(_FiveHz.Config):
+        unique = ["match_id", "event_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -908,6 +1026,9 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "press_shadow": PressShadow,
     "pass_opportunities": PassOpportunities,
     "closeups": Closeups,
+    "behaviour_units": BehaviourUnits,
+    "arrival_units": ArrivalUnits,
+    "run_units": RunUnits,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

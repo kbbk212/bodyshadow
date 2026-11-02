@@ -127,4 +127,19 @@ Without player effects; horizon 3 s / 8 s; subtype `other` included; detected ca
 
 ## 9. Deviations
 
-None yet.
+**Implementation clarifications (2 Nov, written with the code, before the first run of `behaviour_eval`).** None changes a behaviour, threshold,
+test or the decision rule. `build_behaviours` had already run: unit counts, null counts and the run-field cross-tab were seen, no behaviour against
+any outcome.
+
+- **C1 – responsible defender.** The nearest outfield opponent at `f0`; if that player is undetected the run is dropped and counted, not passed to the
+  next nearest.
+- **C2 – E5 / E6 counts.** Only defenders in `surrogate_features` count (in radius, outfield), detected or not. `cover_dist_m` null means no cover (E5 no).
+- **C3 – residual bootstrap.** The nuisance fit is held fixed across replicates (§3); a test compares its spread with full refits. The power simulation flips
+  the residualised outcome's signs per possession and adds the planted effect in residual space, so its false-positive rate is reported.
+- **C4 – two halves.** Matches are shuffled with the seed, then each goes to the half that has seen its two teams least; ties go to the smaller half.
+- **C5 – arms.** 1,000 draws each. Arms that need a column absent from a table are skipped for it: E3 has no horizon, `other` or detected-carrier arm. The plan's
+  "all runs" arm duplicates the window arms and is not run separately.
+- **C6 – run fields.** Over 9,894 runs: `received` is set only when `targeted`; `dangerous` is set on both sides of `targeted` (29 % of those not targeted, 25 % of
+  those targeted) and is descriptive; median run length is about the same for targeted (2.2 s) and not targeted (2.1 s), and 75 % vs 71 % last ≥ 1.5 s
+  (`00_data_source.md` O14).
+- **C7 – stage 2.** Coded only if stage 1 supports ≥ 2 behaviours; §6 fixes its definition now.
