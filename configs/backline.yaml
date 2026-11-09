@@ -1,0 +1,22 @@
+# The back line (phase 7m). Pre-registered in docs/phase7m_analysis_plan.md (9 Nov):
+# change a value only via its Deviations.
+line_groups: [Central Defender, Full Back]
+midfield_group: Midfield
+min_line: 3
+max_line: 5
+behind_margin_m: 1.0
+behind_margin_arms_m: [0.0, 3.0]
+hold_frames: 3
+clear_s: 2.0
+recent_break_s: 3.0
+break_window_s: 5.0
+break_window_arms_s: [3.0, 8.0]
+shot_window_s: 10.0
+min_detected_arm: 3
+min_team_moments: 200
+min_exposure: 100
+spline_df_depth: 4
+spline_df_y: 3
+bootstrap_reps: 2000
+power: {reps: 200, bootstrap_reps: 500, shifts_sd: [0.0, 0.25, 0.5, 1.0], gate_shift_sd: 0.5, gate: 0.5}
+seed: 67

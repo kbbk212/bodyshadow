@@ -1089,6 +1089,55 @@ class HeadScans(_Strict):
         unique = ["match_id", "event_id", "player_id"]
 
 
+class BacklineMoments(_Strict):
+    """Phase 7m, 1 Hz: the line with the ball in front of it. Shape is null unless `measured`."""
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    team_id: pl.Int32  # defending
+    attacking_team_id: pl.Int32
+    possession_id: pl.Int32
+    measured: pl.Boolean  # every line player detected
+    n_detected: pl.Int16 = pa.Field(ge=0)
+    line_n: pl.Int16 = pa.Field(ge=3, le=5)
+    ball_depth_m: pl.Float32
+    ball_y_abs_m: pl.Float32 = pa.Field(ge=0)
+    height_m: pl.Float32 = pa.Field(nullable=True)
+    stagger_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    max_gap_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    to_mid_m: pl.Float32 = pa.Field(nullable=True)
+    att_height_m: pl.Float32 = pa.Field(nullable=True)
+    att_stagger_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    att_max_gap_m: pl.Float32 = pa.Field(nullable=True, ge=0)
+    att_to_mid_m: pl.Float32 = pa.Field(nullable=True)
+    nearest_id: pl.Int32
+    nearest_mirror_id: pl.Int32
+    break_5s: pl.Boolean
+    break_3s: pl.Boolean
+    break_8s: pl.Boolean
+    break_5s_m0: pl.Boolean
+    break_5s_m3: pl.Boolean
+    shot_10s: pl.Boolean
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "frame", "team_id"]
+
+
+class BacklineBreaks(_Strict):
+    """Phase 7m: one row per line break; the defender nearest in y to the ball and its mirror."""
+
+    match_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)
+    team_id: pl.Int32  # defending
+    attacking_team_id: pl.Int32
+    possession_id: pl.Int32
+    responsible_id: pl.Int32
+    mirror_id: pl.Int32
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "frame", "team_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -1121,6 +1170,8 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "space_values": SpaceValues,
     "reactions": Reactions,
     "head_scans": HeadScans,
+    "backline_moments": BacklineMoments,
+    "backline_breaks": BacklineBreaks,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

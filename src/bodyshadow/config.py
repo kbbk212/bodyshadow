@@ -359,6 +359,30 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "seed",
         }
     ),
+    "backline": frozenset(
+        {
+            "line_groups",
+            "midfield_group",
+            "min_line",
+            "max_line",
+            "behind_margin_m",
+            "behind_margin_arms_m",
+            "hold_frames",
+            "clear_s",
+            "recent_break_s",
+            "break_window_s",
+            "break_window_arms_s",
+            "shot_window_s",
+            "min_detected_arm",
+            "min_team_moments",
+            "min_exposure",
+            "spline_df_depth",
+            "spline_df_y",
+            "bootstrap_reps",
+            "power",
+            "seed",
+        }
+    ),
     "synth": frozenset(
         {
             "seed",

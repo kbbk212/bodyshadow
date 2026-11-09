@@ -94,4 +94,15 @@ Moments allowing 3 detected line players; `behind_margin_m` 0 and 3 m; break win
 
 ## 8. Deviations
 
-None yet.
+Clarifications only, written after the moments and breaks tables were built and **before any gate, trait test or summary of them was computed**. The build logged each match's count of moments and breaks, so about 25 breaks per match (about 12 per team-match) was seen. The rule was not changed.
+
+- **C1, the situation's product term** is ball depth × |ball y|, both linear. Terms are standardised using the training rows.
+- **C2, shots conceded per 100 moments** is 100 × the mean of `shot_10s` over the team-match's moments.
+- **C3, the mirrored control** mirrors both the breaks and the exposure, so the expected share stays consistent.
+- **C4, T1 and T4's halves** need at least 30 moments per half, 7f's `min_half_opportunities`; seed and the 5th-percentile rule are 7f's.
+- **C5, the logistic** is fitted by Newton steps with a ridge of 1e-6, warm-started in the bootstrap, equivalent to 7f's near-unpenalised fit.
+- **C6, T3's team dummies** are the defending team's. Moments need all four shape measures, so moments with no detected midfielder drop out.
+
+**Post hoc, written after seeing the results and before running it, deciding nothing:**
+
+- **D1, the 3-detected arm.** The arm that allows 3 detected line players gave team `r_full` +0.83, 5th percentile +0.27 (12 teams), the only team version to pass, among six versions tried. Added: (a) T2 on that arm's LBOE; (b) Spearman, over team-matches, of that LBOE with the share of its moments that have the whole line detected, because camera coverage differs between matches and could produce a false team effect. Any lead is post hoc on the same 20 matches.
