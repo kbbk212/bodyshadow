@@ -1063,6 +1063,32 @@ class Reactions(_Strict):
         unique = ["match_id", "event_id", "player_id"]
 
 
+class HeadScans(_Strict):
+    """Phase 7h, one row per (kept pass, on-pitch outfield defender near the ball, usable head)."""
+
+    match_id: pl.Int32
+    event_id: pl.String  # the pass
+    player_id: pl.Int32
+    team_id: pl.Int32
+    frame: pl.Int32 = pa.Field(ge=0)  # release
+    possession_id: pl.Int32
+    position_group: pl.Categorical = pa.Field(nullable=True)
+    dist_ball_m: pl.Float32 = pa.Field(ge=0)
+    head_share: pl.Float32 = pa.Field(ge=0, le=1)
+    scans: pl.Int16 = pa.Field(ge=0)
+    scans_early: pl.Int16 = pa.Field(nullable=True, ge=0)  # -8 to -4 s
+    scans_low: pl.Int16 = pa.Field(ge=0)
+    scans_high: pl.Int16 = pa.Field(ge=0)
+    off_ball_share: pl.Float32 = pa.Field(ge=0, le=1)
+    angle_head: pl.Float32 = pa.Field(ge=0)
+    torso_swings: pl.Int16 = pa.Field(nullable=True, ge=0)
+    neck_swings: pl.Int16 = pa.Field(nullable=True, ge=0)
+    angle_torso: pl.Float32 = pa.Field(nullable=True, ge=0)
+
+    class Config(_Strict.Config):
+        unique = ["match_id", "event_id", "player_id"]
+
+
 DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "sequences": Sequences,
     "frame_labels": FrameLabels,
@@ -1094,6 +1120,7 @@ DERIVED_TABLES: dict[str, type[pa.DataFrameModel]] = {
     "space_frames": SpaceFrames,
     "space_values": SpaceValues,
     "reactions": Reactions,
+    "head_scans": HeadScans,
 }
 
 RAW_TABLES: dict[str, type[pa.DataFrameModel]] = {

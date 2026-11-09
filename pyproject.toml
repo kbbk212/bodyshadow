@@ -91,5 +91,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 "scripts/build_reactions.py" = ["E501"]  # long polars chains kept on one line
 "scripts/reaction_eval.py" = ["E501"]  # the 7g report generator, same reason
 "src/bodyshadow/shadow/reaction.py" = ["E501"]  # formulas kept on one line
+"scripts/build_head_scans.py" = ["E501"]  # long rows kept on one line
+"scripts/head_scan_eval.py" = ["E501"]  # the 7h report generator, same reason
 "src/bodyshadow/space/*" = ["E501"]  # formulas kept on one line
 "tests/*" = ["E501"]

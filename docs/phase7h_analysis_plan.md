@@ -86,4 +86,14 @@ No outcome produces a ranking, and every README or plan change is the user's dec
 
 ## 8. Deviations
 
-None yet.
+Clarifications only, written after the `head_scans` table was built and **before any gate, stability test or summary of the scan counts was computed**:
+
+- **C1, "still".** Pose-file speed is the displacement from 2 frames before to 2 frames after (5 frames, 0.16 s).
+- **C2, window length.** The 4 s window has 101 frames, both ends included. The earlier window is the 101 frames ending where the main window starts, under the same 80 % rule; `scans_early` is null otherwise.
+- **C3, T1's torso comparison.** The torso's `r_full` is compared with the head's on the same moments, those with a usable torso (at least 80 % of frames). The deciding T1 (b) uses every moment.
+- **C4, torso and neck.** The torso's angle to the ball uses the ear midpoint as its origin, so head and torso share one bearing.
+- **C5, the funnel's `not_on_pitch`** counts squad players outside their tracking window, so about 40 % of defender rows drop there by design.
+
+**Post hoc, written after seeing T1 and before running it, deciding nothing:**
+
+- **D1, overlapping windows.** Registered T1 gave `r_full` +0.95 on scans. That split is flawed: windows are 4 s long and passes come about that often, so odd and even moments often contain the same head turns, which inflates agreement. The plan file said odd/even *possessions*, and this pre-registration narrowed it to moments without noticing. The ladder's result is reported unchanged and is not trustworthy on its own. Added, for scans and torso swings, position removed, at least 10 moments per half, same bootstrap: (a) **no shared frames:** per player, keep moments greedily so windows never overlap, then odd vs even; (b) **early vs late:** each player's moments split in time at the middle; (c) **measurement check:** per player-match, Spearman of mean scans with the player's median still-frame head jitter and mean distance to the ball, then (a) again with jitter and distance also removed from each half (OLS with position dummies). Any lead is post hoc on these two matches, with nothing left to confirm it.
