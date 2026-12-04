@@ -1,0 +1,8 @@
+# The metric kit (phase 8). C1 reproduces Phase 7f's trait test: same split, rule and seed as engage.yaml.
+min_half_weight: 30          # exposure per half (7f's min_half_opportunities)
+min_players: 10              # fewer players with two qualifying matches -> insufficient_data
+bound_warn: 0.5              # share of values at the table's min or max that triggers the cap warning (7g)
+bootstrap_reps: 2000
+one_sided_q: 0.05
+power: {reps: 200, bootstrap_reps: 500, shifts_sd: [0.25, 0.5, 1.0], gate_shift_sd: 0.5, gate: 0.5}
+seed: 23                     # = engage.seed, so the kit's bootstrap draws match the studies'

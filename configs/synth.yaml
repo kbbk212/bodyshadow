@@ -16,3 +16,22 @@ beta: {b0: 2.0, b1: 1.2, b2: -0.03}   # planted P(complete) = sigmoid(b0 + b1 * 
 planted_body_effect: true
 posture_rates: {arm_extend: 0.05, side_on: 0.05, low_stance: 0.03}   # per defender-second near lane
 noise: {jitter_m: 0.02, dropout_rate: 0.01, swap_rate: 0.002}
+
+# Player-by-match tables for the metric kit (phase 8a). Structure measured once from the real outputs by
+# scripts.synth_calibrate (13 Nov 2026: counts only, no values). Effects are in units of the noise of one
+# median player-match; weight_median follows 7f/7g (69-74 moments).
+units:
+  team_matches: [7, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1]
+  position_shares: {Center Forward: 0.182, Central Defender: 0.152, Full Back: 0.181, Midfield: 0.252, Wide Attacker: 0.232}
+  starters: 11
+  squad: 15
+  weight_median: 70
+  weight_log_sd: 0.45
+  position_sd: 1.0
+  team_match_sd: 0.5
+  scenarios:                       # skill 0.25: found ~25 % of the time at 2 matches, ~85 % at 10 (13 Nov check)
+    no_skill: {skill_sd: 0.0, link: 0.0}
+    real_size: {skill_sd: 0.25, link: 0.5}
+    rich: {skill_sd: 0.25, link: 0.5, matches_per_player: 10}
+  demo_repeats: 20
+  curve: {matches: [2, 4, 6, 10, 20, 38], skills: [0.25, 0.5, 1.0], reps: 100, bootstrap_reps: 500}

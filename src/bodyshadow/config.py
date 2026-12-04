@@ -383,6 +383,17 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "seed",
         }
     ),
+    "kit": frozenset(
+        {
+            "min_half_weight",
+            "min_players",
+            "bound_warn",
+            "bootstrap_reps",
+            "one_sided_q",
+            "power",
+            "seed",
+        }
+    ),
     "synth": frozenset(
         {
             "seed",
@@ -402,6 +413,7 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "planted_body_effect",
             "posture_rates",
             "noise",
+            "units",
         }
     ),
     "figures": frozenset({"fig1", "width_px", "dpi"}),

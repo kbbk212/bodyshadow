@@ -1,0 +1,139 @@
+# The 16 studies run through the kit's checks (phase 8). Hand-curated from each results doc; the source of
+# Figure 1. Statuses: pass, fail, underpowered (could not have seen a real effect), partial (see note),
+# not_tested (not part of that study), not_reached (the study stopped at an earlier check).
+# Checks: measurable (the measure means what it says), stable (a player's matches agree), beyond_position
+# (still stable with position, and team where tested, removed), placebo (beats a placebo or negative control),
+# outcome (linked to an outcome). `numbers.r_full_b` is the registered T1 (b) where a results.json exists.
+studies:
+  - id: "4b"
+    title: Body vs dot, pass blocking
+    data: 3D
+    level: model
+    pre_registered: d4e02fe
+    results: docs/phase4_results.md
+    checks: {measurable: pass, stable: not_tested, beyond_position: not_tested, placebo: not_tested, outcome: underpowered}
+    finding: The real body predicts blocked passes no better than a dot (log-loss +0.0098 [+0.0011, +0.0201]); power 0.44 even at a 31-point effect.
+  - id: "5"
+    title: Goal covered by the body (shots)
+    data: 3D
+    level: individual
+    pre_registered: null
+    results: docs/phase5_results.md
+    checks: {measurable: partial, stable: fail, beyond_position: not_reached, placebo: not_reached, outcome: not_reached}
+    finding: Ranking steady under the value function (rho 0.91) but not under body error (0.55-0.84); measured value not stable even within a match (-0.20).
+  - id: "6"
+    title: Body measures from 2D tracking
+    data: 2D from 3D
+    level: individual
+    pre_registered: docs/phase6_analysis_plan.md
+    results: docs/phase6_results.md
+    checks: {measurable: fail, stable: not_reached, beyond_position: not_reached, placebo: not_reached, outcome: not_reached}
+    finding: "Recovered for averages, not players: goal cover R2 0.52 (mostly position), width 0.20; player-level agreement rho 0.12."
+  - id: "7"
+    title: Body habits (width, facing)
+    data: 2D
+    level: individual
+    pre_registered: docs/phase7_analysis_plan.md
+    results: docs/phase7_validation.md
+    checks: {measurable: pass, stable: pass, beyond_position: partial, placebo: not_tested, outcome: not_tested}
+    finding: "Stable across matches (r_full 0.86 width, 0.88 facing); 0.53 / 0.61 with position removed, post hoc. Habits, not performance."
+  - id: "7b"
+    title: Passing lanes a defender covers
+    data: 2D + 3D
+    level: individual
+    pre_registered: dbf4330
+    results: docs/phase7b_results.md
+    checks: {measurable: pass, stable: pass, beyond_position: fail, placebo: not_reached, outcome: not_reached}
+    finding: The body closes 1.42x the lanes of a dot; stable raw (0.83) but 0.32 [-0.07, 0.57] with position removed.
+  - id: "7c"
+    title: Facing the ball carrier
+    data: 2D
+    level: individual
+    pre_registered: 6eb3a6c
+    results: docs/phase7c_results.md
+    checks: {measurable: pass, stable: not_tested, beyond_position: not_tested, placebo: fail, outcome: pass}
+    finding: Carriers progress 0.53 m less per +0.1 facing, but 0.27 m less for an uninvolved placebo defender.
+  - id: "7d"
+    title: The pressing defender's body
+    data: 2D + 3D
+    level: individual
+    pre_registered: 0ca00bf
+    results: docs/phase7d_results.md
+    checks: {measurable: pass, stable: fail, beyond_position: not_reached, placebo: not_reached, outcome: fail}
+    finding: The body closes 1.44x the lanes of a dot at the press; closing the forward lane is rare (1-4 %), not a trait, and goes the wrong way (+1.10 m).
+  - id: "7e"
+    title: Progress conceded over expected
+    data: 2D
+    level: individual
+    pre_registered: 0e88e7d
+    results: docs/phase7e_results.md
+    checks: {measurable: pass, stable: fail, beyond_position: fail, placebo: not_reached, outcome: not_reached}
+    numbers: {r_full_b: -0.1575}
+    finding: Not stable (r_full -0.16 [-0.53, +0.14] with position removed; ICC 0.046).
+  - id: "7f"
+    title: Interceptions over expected
+    data: 2D + 3D reach
+    level: individual
+    pre_registered: 005bfab
+    results: docs/phase7f_results.md
+    checks: {measurable: pass, stable: underpowered, beyond_position: underpowered, placebo: not_reached, outcome: not_reached}
+    numbers: {r_full_b: -0.0921}
+    finding: About 0.7 counted interceptions per player-match; r_full -0.09 with position removed; power 0.23.
+  - id: "7g"
+    title: Reaction speed after a pass
+    data: 2D
+    level: individual
+    pre_registered: 43c90c5
+    results: docs/phase7g_results.md
+    checks: {measurable: partial, stable: underpowered, beyond_position: underpowered, placebo: fail, outcome: fail}
+    numbers: {r_full_b: 0.2598}
+    finding: "Defenders react (36.4 % vs 34.2 %), but 93 % of player medians sit at the cap; post hoc the pre-pass placebo is steadier (+0.33 vs +0.17): a movement habit."
+  - id: "7h"
+    title: Head scanning
+    data: 3D
+    level: individual
+    pre_registered: ca9a81a
+    results: docs/phase7h_results.md
+    checks: {measurable: pass, stable: partial, beyond_position: partial, placebo: partial, outcome: fail}
+    finding: "Within one match only (no player in both 3D matches): +0.78 without shared windows, post hoc; torso +0.65; interceptions OR 0.76 [0.46, 1.03] on 26 events."
+  - id: "7i"
+    title: Dangerous space controlled
+    data: 2D
+    level: individual
+    pre_registered: 9b2da5b
+    results: docs/phase7i_results.md
+    checks: {measurable: fail, stable: fail, beyond_position: fail, placebo: not_reached, outcome: fail}
+    numbers: {r_full_b: 0.0338}
+    finding: The danger gate failed; no stable trait at power 0.89 (r_full +0.03); no out-of-match link (+0.02). The clearest negative.
+  - id: "7j"
+    title: Ten coached behaviours
+    data: 2D
+    level: individual
+    pre_registered: 865b61a
+    results: docs/phase7j_results.md
+    checks: {measurable: pass, stable: not_reached, beyond_position: not_reached, placebo: fail, outcome: fail}
+    finding: None of ten behaviours supported (goal side, blocking line, showing outside); the negative control fails for eight.
+  - id: "7k"
+    title: Body position at close range
+    data: 3D
+    level: individual
+    pre_registered: 7ed49ae
+    results: docs/phase7k_results.md
+    checks: {measurable: pass, stable: not_reached, beyond_position: not_reached, placebo: not_reached, outcome: underpowered}
+    finding: 922 moments; all seven measures pass the quality gate, none is supported; power 0.22-0.30 at 1 m per SD.
+  - id: "7l"
+    title: Close-range posture from 2D
+    data: 2D from 3D
+    level: individual
+    pre_registered: 6fb7153
+    results: docs/phase7l_results.md
+    checks: {measurable: fail, stable: not_reached, beyond_position: not_reached, placebo: not_reached, outcome: not_reached}
+    finding: No measure reached the R2 0.2 bar (best 0.19), so the 18-match test did not run.
+  - id: "7m"
+    title: The back line, line breaks
+    data: 2D
+    level: team and individual
+    pre_registered: b179eb2
+    results: docs/phase7m_results.md
+    checks: {measurable: pass, stable: underpowered, beyond_position: underpowered, placebo: not_reached, outcome: fail}
+    finding: "A break is real danger (shot within 10 s 36.5 % vs 7.3 %); team record r_full +0.43 on 12 teams (power 0.41), no link to shots (-0.10); per defender +0.30."
