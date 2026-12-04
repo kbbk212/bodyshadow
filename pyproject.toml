@@ -99,6 +99,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 "scripts/check_metric.py" = ["E501"]
 "scripts/kit_regression.py" = ["E501"]
 "scripts/render_clip.py" = ["E501"]  # long plotting calls kept on one line
+"scripts/head_scan_flips.py" = ["E501"]  # long rows kept on one line, like build_head_scans
 "scripts/synth_calibrate.py" = ["E501"]
 "scripts/matches_needed.py" = ["E501"]
 "scripts/run_demo.py" = ["E501"]

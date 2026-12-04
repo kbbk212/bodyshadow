@@ -16,3 +16,6 @@ power: {reps: 200, bootstrap_reps: 500, factors_sd: [0.0, 0.1, 0.25, 0.5], gate_
 t2_odds_ratio: 1.5
 t2_power_gate: 0.5
 seed: 61
+# D2, post hoc (4 Dec, found while rendering the video clip; decides nothing registered): scans recounted on the
+# head angle after a centred rolling median, to remove one- or two-frame front/back flips of the nose yaw.
+posthoc: {median_frames: [3, 5], flip_deg: 90.0}

@@ -107,7 +107,7 @@ studies:
     pre_registered: ca9a81a
     results: docs/phase7h_results.md
     checks: {measurable: pass, stable: partial, beyond_position: partial, placebo: partial, outcome: fail}
-    finding: "Within one match only (no player in both 3D matches): +0.78 without shared windows, post hoc; torso +0.65; interceptions OR 0.76 [0.46, 1.03] on 26 events."
+    finding: "Within one match only (no player in both 3D matches): +0.78 without shared windows, post hoc; torso +0.65; interceptions OR 0.76 [0.46, 1.03] on 26 events. D2 (post hoc, 4 Dec): over 40 % of counted scans are sub-0.2 s wobbles, but stability survives smoothing (+0.76 [+0.53, +0.88])."
   - id: "7i"
     title: Dangerous space controlled
     data: 2D

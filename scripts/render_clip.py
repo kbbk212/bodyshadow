@@ -165,7 +165,9 @@ def draw_linebreak(cfg: Config, info: dict):
 
 # ----------------------------------------------------------------------------- head scanning
 def scan_candidates(cfg: Config) -> pl.DataFrame:
-    return (
+    """7h moments near the play, most scans first; with 7h D2's recount present, only moments whose count is the
+    same after the longest rolling median (the count does not depend on pose flips)."""
+    d = (
         scan(cfg.paths.derived_root, "head_scans")
         .filter(
             pl.col("dist_ball_m").is_between(
@@ -174,9 +176,18 @@ def scan_candidates(cfg: Config) -> pl.DataFrame:
             )
         )
         .select("match_id", "frame", "player_id", "team_id", "scans", "dist_ball_m")
-        .sort(["scans", "dist_ball_m"], descending=[True, False])
         .collect()
     )
+    flips = cfg.paths.outputs_root / "phase7h" / "flips_moments.parquet"
+    if flips.exists():
+        k = max(int(x) for x in cfg.scanning.posthoc.median_frames)
+        robust = pl.read_parquet(flips).filter(pl.col(f"scans_med{k}") == pl.col("scans"))
+        d = d.join(
+            robust.select("match_id", "player_id", "frame"),
+            on=["match_id", "player_id", "frame"],
+            how="inner",
+        )
+    return d.sort(["scans", "dist_ball_m"], descending=[True, False])
 
 
 def headscan_frames(cfg: Config, row: dict) -> tuple[list[FrameSpec], dict]:
