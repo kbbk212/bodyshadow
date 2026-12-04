@@ -1,6 +1,7 @@
 # The 16 studies run through the kit's checks (phase 8). Hand-curated from each results doc; the source of
 # Figure 1. Statuses: pass, fail, underpowered (could not have seen a real effect), partial (see note),
 # not_tested (not part of that study), not_reached (the study stopped at an earlier check).
+# group: body, actions or back line (Figure 1's row groups).
 # Checks: measurable (the measure means what it says), stable (a player's matches agree), beyond_position
 # (still stable with position, and team where tested, removed), placebo (beats a placebo or negative control),
 # outcome (linked to an outcome). `numbers.r_full_b` is the registered T1 (b) where a results.json exists.
@@ -9,6 +10,7 @@ studies:
     title: Body vs dot, pass blocking
     data: 3D
     level: model
+    group: body
     pre_registered: d4e02fe
     results: docs/phase4_results.md
     checks: {measurable: pass, stable: not_tested, beyond_position: not_tested, placebo: not_tested, outcome: underpowered}
@@ -17,6 +19,7 @@ studies:
     title: Goal covered by the body (shots)
     data: 3D
     level: individual
+    group: body
     pre_registered: null
     results: docs/phase5_results.md
     checks: {measurable: partial, stable: fail, beyond_position: not_reached, placebo: not_reached, outcome: not_reached}
@@ -25,6 +28,7 @@ studies:
     title: Body measures from 2D tracking
     data: 2D from 3D
     level: individual
+    group: body
     pre_registered: docs/phase6_analysis_plan.md
     results: docs/phase6_results.md
     checks: {measurable: fail, stable: not_reached, beyond_position: not_reached, placebo: not_reached, outcome: not_reached}
@@ -33,6 +37,7 @@ studies:
     title: Body habits (width, facing)
     data: 2D
     level: individual
+    group: body
     pre_registered: docs/phase7_analysis_plan.md
     results: docs/phase7_validation.md
     checks: {measurable: pass, stable: pass, beyond_position: partial, placebo: not_tested, outcome: not_tested}
@@ -41,6 +46,7 @@ studies:
     title: Passing lanes a defender covers
     data: 2D + 3D
     level: individual
+    group: actions
     pre_registered: dbf4330
     results: docs/phase7b_results.md
     checks: {measurable: pass, stable: pass, beyond_position: fail, placebo: not_reached, outcome: not_reached}
@@ -49,6 +55,7 @@ studies:
     title: Facing the ball carrier
     data: 2D
     level: individual
+    group: actions
     pre_registered: 6eb3a6c
     results: docs/phase7c_results.md
     checks: {measurable: pass, stable: not_tested, beyond_position: not_tested, placebo: fail, outcome: pass}
@@ -57,6 +64,7 @@ studies:
     title: The pressing defender's body
     data: 2D + 3D
     level: individual
+    group: actions
     pre_registered: 0ca00bf
     results: docs/phase7d_results.md
     checks: {measurable: pass, stable: fail, beyond_position: not_reached, placebo: not_reached, outcome: fail}
@@ -65,6 +73,7 @@ studies:
     title: Progress conceded over expected
     data: 2D
     level: individual
+    group: actions
     pre_registered: 0e88e7d
     results: docs/phase7e_results.md
     checks: {measurable: pass, stable: fail, beyond_position: fail, placebo: not_reached, outcome: not_reached}
@@ -74,6 +83,7 @@ studies:
     title: Interceptions over expected
     data: 2D + 3D reach
     level: individual
+    group: actions
     pre_registered: 005bfab
     results: docs/phase7f_results.md
     checks: {measurable: pass, stable: underpowered, beyond_position: underpowered, placebo: not_reached, outcome: not_reached}
@@ -83,6 +93,7 @@ studies:
     title: Reaction speed after a pass
     data: 2D
     level: individual
+    group: actions
     pre_registered: 43c90c5
     results: docs/phase7g_results.md
     checks: {measurable: partial, stable: underpowered, beyond_position: underpowered, placebo: fail, outcome: fail}
@@ -92,6 +103,7 @@ studies:
     title: Head scanning
     data: 3D
     level: individual
+    group: actions
     pre_registered: ca9a81a
     results: docs/phase7h_results.md
     checks: {measurable: pass, stable: partial, beyond_position: partial, placebo: partial, outcome: fail}
@@ -100,6 +112,7 @@ studies:
     title: Dangerous space controlled
     data: 2D
     level: individual
+    group: actions
     pre_registered: 9b2da5b
     results: docs/phase7i_results.md
     checks: {measurable: fail, stable: fail, beyond_position: fail, placebo: not_reached, outcome: fail}
@@ -109,6 +122,7 @@ studies:
     title: Ten coached behaviours
     data: 2D
     level: individual
+    group: actions
     pre_registered: 865b61a
     results: docs/phase7j_results.md
     checks: {measurable: pass, stable: not_reached, beyond_position: not_reached, placebo: fail, outcome: fail}
@@ -117,6 +131,7 @@ studies:
     title: Body position at close range
     data: 3D
     level: individual
+    group: body
     pre_registered: 7ed49ae
     results: docs/phase7k_results.md
     checks: {measurable: pass, stable: not_reached, beyond_position: not_reached, placebo: not_reached, outcome: underpowered}
@@ -125,6 +140,7 @@ studies:
     title: Close-range posture from 2D
     data: 2D from 3D
     level: individual
+    group: body
     pre_registered: 6fb7153
     results: docs/phase7l_results.md
     checks: {measurable: fail, stable: not_reached, beyond_position: not_reached, placebo: not_reached, outcome: not_reached}
@@ -133,6 +149,7 @@ studies:
     title: The back line, line breaks
     data: 2D
     level: team and individual
+    group: back line
     pre_registered: b179eb2
     results: docs/phase7m_results.md
     checks: {measurable: pass, stable: underpowered, beyond_position: underpowered, placebo: not_reached, outcome: fail}

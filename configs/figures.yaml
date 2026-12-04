@@ -1,4 +1,35 @@
-# Figures (phase 9).
-fig1: {match_id: null, frame: null, player_id: null}   # filled after vetting candidates
-width_px: 1600
+# Figures (phase 9). Both README figures build from committed files only (`make figures`).
+studies: docs/studies.yaml           # Figure 1 source: the 16 studies and their five checks
+curve: docs/matches_needed.json      # Figure 2 source: 8a's curve, copied from outputs/demo/matches_needed.json
+out_dir: docs/figures
+median_matches: 2                    # matches per player in this dataset (median), marked on Figure 2
+width_px: 1600                       # 2x the ~800 px README column
 dpi: 200
+clip:                                # video clips (scripts/render_clip.py; real data, not in the repo)
+  fps: 25
+  width_px: 1920
+  height_px: 1080
+  dpi: 160
+  linebreak:
+    pre_s: 3.0                       # before the break starts
+    after_shot_s: 1.5                # keep rolling after the shot
+    max_post_s: 10.0                 # = backline.shot_window_s
+    trail_s: 1.0                     # ball trail
+    min_shot_after_s: 2.0            # default pick: a break with some build-up before the shot
+    label_before: "Back line holds"
+    label_break: "Line break"
+    label_shot: "Shot"
+    caption: "After a line break a shot follows within 10 s 36.5 % of the time (7.3 % otherwise)"
+    legend: "green: attack (left to right) · grey: defence · outlined: back line · dashed: deepest defender"
+  headscan:
+    min_dist_ball_m: 8.0             # candidates: off the ball (close in, the angle to the ball is unstable)
+    max_dist_ball_m: 20.0            # ... but near the play
+    after_s: 1.0                     # after the pass is released
+    zoom_m: 15.0
+    display_median_frames: 5         # trace only (0.2 s at 25 fps); the title's scan count is 7h's, unsmoothed
+    arrow_m: 3.0
+    title: "Head scanning: {scans} scans in the 4 s before the pass"
+    caption: "Measured from 3D pose (2 matches); a stable habit within a match, no link to interceptions"
+    off_ball_label: "looking away from the ball"
+    x_label: "Seconds to the pass"
+    y_label: "Head angle off the ball (deg)"

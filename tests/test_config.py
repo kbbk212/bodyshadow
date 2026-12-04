@@ -23,7 +23,7 @@ def test_load_all_files():
     assert cfg.data.pose_fps == 25 and cfg.data.tracking_fps == 10
     assert cfg.anthropometry.segments.torso == ("neck", "midHip", 0.14)
     assert cfg.value.sensitivity.joint_jitter == ("off", "p90")  # not YAML's boolean `off`
-    assert cfg.geometry.goal_grid.nx == 74 and cfg.figures.fig1.match_id is None
+    assert cfg.geometry.goal_grid.nx == 74 and cfg.figures.out_dir == "docs/figures"
     assert cfg.paths.raw_root == REPO / "data" / "raw" / "opendata"
     assert isinstance(cfg.stream.drop_keypoints, tuple)
 

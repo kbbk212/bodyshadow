@@ -416,7 +416,9 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "units",
         }
     ),
-    "figures": frozenset({"fig1", "width_px", "dpi"}),
+    "figures": frozenset(
+        {"studies", "curve", "out_dir", "median_matches", "width_px", "dpi", "clip"}
+    ),
 }
 
 

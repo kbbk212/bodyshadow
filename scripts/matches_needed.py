@@ -12,22 +12,17 @@ import time
 from pathlib import Path
 from typing import Annotated
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import polars as pl  # noqa: E402
 import typer  # noqa: E402
 
 from bodyshadow.config import Config, load_config  # noqa: E402
 from bodyshadow.kit import checks  # noqa: E402
-from bodyshadow.kit.report import ACCENT, GRID, INK, MUTED  # noqa: E402
 from bodyshadow.metrics import reliability as R  # noqa: E402
 from bodyshadow.synth.units import generate_units  # noqa: E402
+from bodyshadow.viz.figures import figure2  # noqa: E402
 
 app = typer.Typer(add_completion=False)
-SHADES = ("#9cc7b2", "#4f9a78", ACCENT)
 
 
 def passes_fast(d: pl.DataFrame, cfg: Config, boots: int, rng: np.random.Generator) -> bool:
@@ -73,41 +68,8 @@ def curve(cfg: Config) -> dict:
 
 
 def figure(res: dict, path: Path) -> Path:
-    fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=150)
-    try:
-        for shade, s in zip(SHADES, res["skills"], strict=False):
-            ax.plot(
-                res["matches"],
-                res["power"][str(s)],
-                marker="o",
-                ms=4,
-                lw=2,
-                color=shade,
-                label=f"skill {s:g}",
-            )
-        ax.axhline(0.8, color=MUTED, lw=1, ls="--")
-        ax.axvline(2, color=MUTED, lw=1, ls=":")
-        ax.text(2.1, 0.03, "this dataset: median 2", color=MUTED, fontsize=8)
-        ax.set_xscale("log")
-        ax.set_xticks(res["matches"], [str(m) for m in res["matches"]])
-        ax.set_ylim(0, 1.02)
-        ax.set_xlabel("Matches per player", color=INK)
-        ax.set_ylabel("Chance the kit finds the skill", color=INK)
-        ax.grid(color=GRID, lw=0.6)
-        ax.legend(
-            frameon=False,
-            fontsize=8,
-            title="Planted skill (noise SD of one match)",
-            title_fontsize=8,
-        )
-        for s in ("top", "right"):
-            ax.spines[s].set_visible(False)
-        fig.tight_layout()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(path)
-    finally:
-        plt.close(fig)
-    return path
+    """The curve, drawn by the README's Figure 2 function (one style for the demo and the README)."""
+    return figure2(res, path, width_px=960, dpi=150)
 
 
 @app.command()

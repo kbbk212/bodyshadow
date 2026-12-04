@@ -8,7 +8,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-INK, MUTED, ACCENT, GRID = "#1d2823", "#6b7a72", "#1f6a4c", "#d5dcd7"
+from bodyshadow.viz.style import ACCENT, GRID, INK, MUTED  # noqa: E402
+
 LABELS = {"a": "raw", "b": "position removed", "c": "position and team-match removed"}
 
 
