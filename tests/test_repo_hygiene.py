@@ -61,3 +61,36 @@ def test_no_data_files_tracked():
 @pytest.mark.parametrize("rel_path", KEPT)
 def test_synthetic_data_and_data_gitignore_are_not_ignored(rel_path):
     assert not _ignored(rel_path)
+
+
+def _normalise(name: str) -> str:
+    import re
+
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def test_notice_covers_lockfile():
+    """Every locked package installed here has a row in NOTICE.md (regenerate with scripts/gen_notice.py)."""
+    import re
+    import tomllib
+    from importlib import metadata
+
+    locked = {
+        _normalise(p["name"])
+        for p in tomllib.loads((REPO / "uv.lock").read_text(encoding="utf-8"))["package"]
+    }
+    installed = {_normalise(d.metadata["Name"]) for d in metadata.distributions()}
+    rows = re.findall(
+        r"^\| ([^|]+?) \| [^|]+ \| [^|]+ \|$",
+        (REPO / "NOTICE.md").read_text(encoding="utf-8"),
+        re.M,
+    )
+    listed = {_normalise(r) for r in rows}
+    missing = (locked & installed) - listed - {"bodyshadow"}
+    assert not missing, f"NOTICE.md lacks {sorted(missing)}: regenerate it"
+
+
+def test_no_unknown_or_gpu_vendor_licences():
+    text = (REPO / "NOTICE.md").read_text(encoding="utf-8")
+    assert "UNKNOWN" not in text
+    assert "nvidia" not in text.lower()

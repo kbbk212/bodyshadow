@@ -10,6 +10,7 @@ installed in the running environment is listed. Stdlib only, so it runs before `
 
 import argparse
 import json
+import re
 import sys
 from importlib import metadata
 from pathlib import Path
@@ -52,13 +53,18 @@ def selected_names() -> list[str] | None:
     return [pkg["name"] for pkg in json.loads(raw)]
 
 
+def normalise(name: str) -> str:
+    """PEP 503: `typing_extensions`, `Typing.Extensions` and `typing-extensions` are one package."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
 def rows(names: list[str] | None) -> list[tuple[str, str, str]]:
-    dists = {d.metadata["Name"].lower(): d for d in metadata.distributions()}
+    dists = {normalise(d.metadata["Name"]): d for d in metadata.distributions()}
     wanted = names if names is not None else [d.metadata["Name"] for d in dists.values()]
     out = []
     for name in wanted:
-        dist = dists.get(name.lower())
-        if dist is None or name.lower() == PROJECT:
+        dist = dists.get(normalise(name))
+        if dist is None or normalise(name) == PROJECT:
             continue
         out.append((dist.metadata["Name"], dist.version, licence_of(dist)))
     return sorted(set(out), key=lambda r: r[0].lower())
