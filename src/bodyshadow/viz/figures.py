@@ -238,3 +238,92 @@ def figure2(
     finally:
         plt.close(fig)
     return path
+
+
+def scan_profile(
+    prof: list[dict],
+    path: Path,
+    groups: tuple[str, ...],
+    x_label: str,
+    width_px: int = 1600,
+    dpi: int = 200,
+    row_in: float = 0.24,
+) -> Path:
+    """Head-scanning profile: one row per player (label, mean, lo95, hi95, position_mean), grouped
+    by position in `groups` order, sorted within a group; a dashed mark at each group's mean.
+    Descriptive, within one match."""
+    rows: list[dict | str] = []
+    for g in groups:
+        members = sorted((p for p in prof if p["position_group"] == g), key=lambda p: -p["mean"])
+        if members:
+            rows.append(g)
+            rows.extend(members)
+    n = len(rows)
+    w = width_px / dpi
+    fig, ax = plt.subplots(figsize=(w, max(3.0, n * row_in + 1.2)), dpi=dpi)
+    try:
+        span: dict[str, list[int]] = {}
+        for i, r in enumerate(rows):
+            y = n - 1 - i
+            if isinstance(r, str):
+                ax.text(
+                    0.0,
+                    y,
+                    r,
+                    transform=ax.get_yaxis_transform(),
+                    ha="left",
+                    va="center",
+                    fontsize=9,
+                    color=MUTED,
+                    fontweight="bold",
+                )
+                current = r
+                span[current] = []
+                continue
+            span[current].append(y)
+            ax.plot(
+                [r["lo95"], r["hi95"]], [y, y], color=FAIL, lw=2.2, solid_capstyle="round", zorder=2
+            )
+            ax.scatter([r["mean"]], [y], s=42, color=ACCENT, edgecolor="white", lw=1.0, zorder=3)
+            ax.text(
+                -0.01,
+                y,
+                r["label"],
+                transform=ax.get_yaxis_transform(),
+                ha="right",
+                va="center",
+                fontsize=8,
+                color=INK,
+            )
+        for g, ys in span.items():
+            pm = next(p["position_mean"] for p in prof if p["position_group"] == g)
+            ax.plot(
+                [pm, pm], [min(ys) - 0.4, max(ys) + 0.4], color=MUTED, lw=1.0, ls="--", zorder=1
+            )
+        ax.set_ylim(-0.8, n - 0.2)
+        ax.set_yticks([])
+        ax.set_xlim(left=0)
+        ax.set_xlabel(x_label, color=INK, fontsize=9)
+        tidy(ax, "x")
+        ax.spines["left"].set_visible(False)
+        handles = [
+            Line2D(
+                [],
+                [],
+                ls="",
+                marker="o",
+                color=ACCENT,
+                markeredgecolor="white",
+                label="Player's mean",
+            ),
+            Line2D([], [], color=FAIL, lw=2.2, label="95 % interval"),
+            Line2D([], [], color=MUTED, lw=1.0, ls="--", label="Position average"),
+        ]
+        ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=8, labelcolor=INK)
+        fig.tight_layout()
+        fig.subplots_adjust(left=0.30)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(path, dpi=dpi, facecolor="white")
+    finally:
+        plt.close(fig)
+    return path

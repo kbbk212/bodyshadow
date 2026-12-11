@@ -41,7 +41,7 @@ STEPS: dict[str, tuple[list[str], list[tuple[str, list[str]]]]] = {
     "7j": (["7d"], [("build_behaviours", []), ("behaviour_eval", [])]),
     "7i": (["7e"], [("build_danger_surface", []), ("build_space_values", []), ("build_space_values", ["--arms"]), ("space_eval", [])]),
     "7g": (["7f", "7i"], [("build_reactions", []), ("reaction_eval", [])]),
-    "7h": (["7f"], [("build_head_scans", []), ("head_scan_eval", []), ("head_scan_flips", [])]),
+    "7h": (["7f"], [("build_head_scans", []), ("head_scan_eval", []), ("head_scan_flips", []), ("scan_profile", [])]),
     "7m": (["data"], [("build_backline", []), ("backline_eval", [])]),
     "kit": (["7e", "7f", "7g", "7i", "7m"], [("kit_regression", [])]),
 }  # fmt: skip

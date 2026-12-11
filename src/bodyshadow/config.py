@@ -358,6 +358,7 @@ SECTION_KEYS: dict[str, frozenset[str]] = {
             "t2_power_gate",
             "seed",
             "posthoc",
+            "profile",
         }
     ),
     "backline": frozenset(

@@ -19,3 +19,12 @@ seed: 61
 # D2, post hoc (4 Dec, found while rendering the video clip; decides nothing registered): scans recounted on the
 # head angle after a centred rolling median, to remove one- or two-frame front/back flips of the nose yaw.
 posthoc: {median_frames: [3, 5], flip_deg: 90.0}
+# Per-player scanning profile (11 Dec, tutor's suggestion; descriptive, decides nothing): scripts/scan_profile.py.
+profile:
+  median_frames: 5                   # one of posthoc.median_frames: the smoothed count from D2
+  min_moments: 20                    # as 7h's descriptive table (player-matches with at least 20 moments)
+  bootstrap_reps: 2000
+  groups: [Central Defender, Full Back, Midfield, Wide Attacker, Center Forward]
+  defender_groups: [Central Defender, Full Back]
+  position_short: {Central Defender: CB, Full Back: FB, Midfield: MF, Wide Attacker: WA, Center Forward: CF}
+  x_label: "Scans per moment (4 s before an opponent's pass, smoothed)"

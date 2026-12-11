@@ -19,7 +19,7 @@ clip:                                # video clips (scripts/render_clip.py; real
     label_before: "Back line holds"
     label_break: "Line break"
     label_shot: "Shot"
-    caption: "After a line break a shot follows within 10 s 36.5 % of the time (7.3 % otherwise)"
+    caption: "Just before a line break, a shot follows within 10 s 36.5 % of the time (7.3 % otherwise)"
     legend: "green: attack (left to right) · grey: defence · outlined: back line · dashed: deepest defender"
   headscan:
     min_dist_ball_m: 8.0             # candidates: off the ball (close in, the angle to the ball is unstable)
