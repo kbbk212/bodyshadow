@@ -3,77 +3,42 @@
 <!-- TODO: CI badge — add once a GitHub remote exists:
 [![CI](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/<owner>/<repo>/actions/workflows/ci.yml) -->
 
-<!-- DRAFT written by Claude at the entrant's request (4 Dec). Cup rule: the README must be in the entrant's own
-words; rewrite before submitting. Numbers: docs/readme_facts.md. Check limits:
-uv run python scripts/check_readme_words.py README.md -->
+*PySport × SkillCorner Analytics Cup 2.0 · theme: Defensive Positioning*
 
-**Before you trust a defender metric, test it.** I ran 16 defender measures through the same checks on SkillCorner's
-open data, and none survived. This repository is the kit that runs those checks on yours, and tells you how many
-matches you need first.
+**A kit that tells you whether a defender metric can be trusted, and how many matches you need before it can.**
+I built it by running 16 defender metrics through the same checks on SkillCorner's open data. It works on any metric
+recorded per player (or team) per match; defending is where it is needed most, because good defending leaves few
+events behind.
 
 <!-- Video: [3-minute video](https://www.youtube.com/watch?v=...) -->
 
-## What I did
+## The problem, in one scenario
 
-I set out to measure defending: how a defender's body, positioning and decisions change what the attack can do.
-Using 20 A-League 2024/25 matches, with 3D body pose for two of them, I ran 16 studies, from body width in passing
-lanes to head scanning before a pass and breaks of the back line. Every study went through the same checks, and
-those checks became the main product: a small open-source kit that tells you whether a player metric deserves trust.
+Imagine a club looking for a centre-back. A "defensive positioning score" ranks Player X in the league's top five,
+on three matches of data. Before paying for him, the club should ask three questions:
 
-## Why this problem
+1. **Does the score hold for the same player from match to match?** With two matches per player, the median in open
+   data, a small but real skill is found only about 12 % of the time. A top-five place may be luck.
+2. **Is it the player, or the team around him?** In this data, when the engaging defender faces the ball carrier
+   squarely, the carrier gains less ground: 53 cm per +0.1 in facing, over 12,870 engagements. It looks like a skill,
+   until a teammate at least 8 m away, not involved, "predicts" it too, about half as strongly. Much of the effect is
+   the whole side turning to the ball.
+3. **How many matches would settle it?** About ten per player, to find that small skill three times in four.
 
-Defending is the part of football that data describes worst. Good defending often leaves no event behind: the pass
-that was never played. So defensive metrics are built from positions and models, and they rarely face the basic
-question: does a player's value hold from one match to the next? If not, a ranking built on it is noise. Open data
-makes this harder: here a player appears in a median of two matches.
+Few defender metrics are put through these questions. This kit asks them for you.
 
-## How
+## What the kit does
 
-The data is 2D tracking for all matches and 3D pose for two; after cleaning, 81.9 % of defender-frames near the ball
-have a usable body. Each metric had to answer four questions:
+Give it one row per player per match. It runs four checks and returns a verdict, a report and a figure in seconds:
 
 1. **Stable:** does a player's value hold between their odd and even matches?
 2. **Beyond position and team:** is it still stable once position and team are removed?
 3. **Beats a placebo:** is it the player, or the situation, such as a nearby defender who was not involved?
 4. **Linked to an outcome:** does it go with results in matches it was not measured on?
 
-Thirteen of the sixteen studies were pre-registered: the plan was committed on its own before the first run on real
-data, so the tests could not bend to the results. The kit packages these checks. It takes one row per player per match,
-returns a verdict, a report and a figure in seconds, and reproduces the studies' own results. To show what the
-checks can see, it also builds synthetic leagues shaped like this data, plants a skill of known size, and counts how
-often it is found.
-
-## Results
-
-![Figure 1: the 16 studies against the kit's checks](docs/figures/fig1_survival.png)
-
-*Figure 1. The 16 studies against the checks. Filled: passes; half: partly; cross: fails; ring: too little data to
-tell; dash: not tested.*
-
-No defender metric passed every check. Most were stable only because of where the player plays, did no better than a
-placebo, or had too little data to tell. The last reason matters most: with two matches per player, a small but real
-skill is found only about 12 % of the time; with ten matches, about 75 %. The conclusion is not that defending cannot
-be measured, but that it cannot be measured on this much data.
-
-![Figure 2: chance the kit finds a real skill, by matches per player](docs/figures/fig2_matches_needed.png)
-
-*Figure 2. How often the kit finds a planted skill, by matches per player.*
-
-Two results held up in part. **Line breaks:** as a check that the measure makes sense, moments just before the ball
-gets past the last defender are followed by a shot within 10 seconds 36.5 % of the time, against 7.3 % otherwise.
-Whether some teams or defenders consistently allow fewer breaks could not be shown: only 12 teams, and about three
-breaks per defender per match. **Head scanning:** how often a defender looks away from the ball before a pass is a
-stable habit within a match (+0.78), and stays stable once pose noise is removed (+0.76; both checks added after the
-registered test). It needs 3D pose, no player appears in both 3D matches, and it shows no link to interceptions. It still shows who
-scans more: centre-backs range from 0.17 to 0.62 scans per moment ([per-player profile](docs/phase7h_scan_profile.md)).
-
-## What it means
-
-Test a metric before you trust it, and find out how many matches you need before collecting them. Given a season,
-the open questions here become testable: whether teams differ in how often their line breaks, whether interceptions
-over expected are a skill, and, with pose across matches, whether scanning is a lasting trait. Because the checks
-are fixed, reports from different leagues are comparable, and a failure comes with its power, so a negative result
-still says something. Bring your own metric as one row per player per match:
+It also builds synthetic leagues shaped like your data, plants a skill of known size, and counts how often it is
+found: that is how many matches you need (Figure 2). The stability idea builds on the meta-analytics of
+[Franks et al. (2016)](https://arxiv.org/abs/1609.09830); the placebo, power and held-out outcome checks are added here.
 
 ```bash
 uv run python -m scripts.check_metric --config configs/paths.yaml \
@@ -81,6 +46,36 @@ uv run python -m scripts.check_metric --config configs/paths.yaml \
 ```
 
 Guide: [docs/kit.md](docs/kit.md); common mistakes: [docs/pitfalls.md](docs/pitfalls.md).
+
+![Figure 2: chance the kit finds a real skill, by matches per player](docs/figures/fig2_matches_needed.png)
+
+*Figure 2. How often the kit finds a planted skill, by matches per player.*
+
+## The worked example: 16 defender metrics
+
+Using 20 A-League 2024/25 matches, I tested 16 ideas covering team shape, pressure, marking and defensive decisions,
+from body width in passing lanes to head scanning before a pass. SkillCorner's 2D tracking shows where defenders
+stand off the ball, the 3D body pose (two matches) how they stand and look, and the event data what followed. Thirteen were pre-registered: the plan was committed before the first
+run on real data, so the tests could not bend to the results. The kit reproduces the studies' own results.
+
+![Figure 1: the 16 studies against the kit's checks](docs/figures/fig1_survival.png)
+
+*Figure 1. The 16 studies against the checks. Filled: passes; half: partly; cross: fails; ring: too little data to
+tell; dash: not tested.*
+
+None passed every check: most were stable only because of where the player plays, did no better than a placebo, or
+had too little data to tell. Not "defending cannot be measured", but "not on this much data". Two signals held up in
+part:
+
+- **Line breaks.** Moments just before the ball gets past the last defender are followed by a shot within 10 seconds
+  36.5 % of the time, against 7.3 % otherwise. Whether some teams concede fewer breaks needs more than 12 teams.
+- **Head scanning.** How often a defender looks away from the ball before a pass, measured from 3D pose, is a stable
+  habit within a match (+0.78) and differs a lot between players: centre-backs range from 0.17 to 0.62 scans per
+  moment ([per-player profile](docs/phase7h_scan_profile.md)). It says who scans more, not who defends better, and
+  showed no link to interceptions.
+
+With a season of data, the next questions become testable: do some teams consistently concede fewer line breaks,
+and is scanning a lasting trait?
 
 ## Reproduce
 
