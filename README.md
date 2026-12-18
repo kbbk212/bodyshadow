@@ -9,7 +9,7 @@ I built it by running 16 defender metrics through the same checks on SkillCorner
 recorded per player (or team) per match; defending is where it is needed most, because good defending leaves few
 events behind.
 
-<!-- Video: [3-minute video](https://www.youtube.com/watch?v=...) -->
+**Video (3 min):** [https://youtu.be/jfXXEJO1iF8](https://youtu.be/jfXXEJO1iF8)
 
 ## The problem, in one scenario
 
