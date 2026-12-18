@@ -1,7 +1,6 @@
 # bodyshadow
 
-<!-- TODO: CI badge — add once a GitHub remote exists:
-[![CI](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/<owner>/<repo>/actions/workflows/ci.yml) -->
+[![CI](https://github.com/kbbk212/bodyshadow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kbbk212/bodyshadow/actions/workflows/ci.yml)
 
 *PySport × SkillCorner Analytics Cup 2.0 · theme: Defensive Positioning*
 
