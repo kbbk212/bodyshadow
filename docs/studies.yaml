@@ -11,7 +11,7 @@ studies:
     data: 3D
     level: model
     group: body
-    pre_registered: 0e3f5f6
+    pre_registered: 8ea3ec7
     results: docs/phase4_results.md
     checks: {measurable: pass, stable: not_tested, beyond_position: not_tested, placebo: not_tested, outcome: underpowered}
     finding: The real body predicts blocked passes no better than a dot (log-loss +0.0098 [+0.0011, +0.0201]); power 0.44 even at a 31-point effect.
@@ -47,7 +47,7 @@ studies:
     data: 2D + 3D
     level: individual
     group: actions
-    pre_registered: 939164c
+    pre_registered: 8834f5f
     results: docs/phase7b_results.md
     checks: {measurable: pass, stable: pass, beyond_position: fail, placebo: not_reached, outcome: not_reached}
     finding: The body closes 1.42x the lanes of a dot; stable raw (0.83) but 0.32 [-0.07, 0.57] with position removed.
@@ -56,7 +56,7 @@ studies:
     data: 2D
     level: individual
     group: actions
-    pre_registered: e9a1848
+    pre_registered: 34baa98
     results: docs/phase7c_results.md
     checks: {measurable: pass, stable: not_tested, beyond_position: not_tested, placebo: fail, outcome: pass}
     finding: Carriers progress 0.53 m less per +0.1 facing, but 0.27 m less for an uninvolved placebo defender.
@@ -65,7 +65,7 @@ studies:
     data: 2D + 3D
     level: individual
     group: actions
-    pre_registered: be7372c
+    pre_registered: 1fe7a32
     results: docs/phase7d_results.md
     checks: {measurable: pass, stable: fail, beyond_position: not_reached, placebo: not_reached, outcome: fail}
     finding: The body closes 1.44x the lanes of a dot at the press; closing the forward lane is rare (1-4 %), not a trait, and goes the wrong way (+1.10 m).
@@ -74,7 +74,7 @@ studies:
     data: 2D
     level: individual
     group: actions
-    pre_registered: ec1fe65
+    pre_registered: 80b17b1
     results: docs/phase7e_results.md
     checks: {measurable: pass, stable: fail, beyond_position: fail, placebo: not_reached, outcome: not_reached}
     numbers: {r_full_b: -0.1575}
@@ -84,7 +84,7 @@ studies:
     data: 2D + 3D reach
     level: individual
     group: actions
-    pre_registered: f36de31
+    pre_registered: 275c244
     results: docs/phase7f_results.md
     checks: {measurable: pass, stable: underpowered, beyond_position: underpowered, placebo: not_reached, outcome: not_reached}
     numbers: {r_full_b: -0.0921}
@@ -94,7 +94,7 @@ studies:
     data: 2D
     level: individual
     group: actions
-    pre_registered: b0edec6
+    pre_registered: d502fb4
     results: docs/phase7g_results.md
     checks: {measurable: partial, stable: underpowered, beyond_position: underpowered, placebo: fail, outcome: fail}
     numbers: {r_full_b: 0.2598}
@@ -104,7 +104,7 @@ studies:
     data: 3D
     level: individual
     group: actions
-    pre_registered: 463a63f
+    pre_registered: 608ed4a
     results: docs/phase7h_results.md
     checks: {measurable: pass, stable: partial, beyond_position: partial, placebo: partial, outcome: fail}
     finding: "Within one match only (no player in both 3D matches): +0.78 without shared windows, post hoc; torso +0.65; interceptions OR 0.76 [0.46, 1.03] on 26 events. D2 (post hoc, 4 Dec): over 40 % of counted scans are sub-0.2 s wobbles, but stability survives smoothing (+0.76 [+0.53, +0.88])."
@@ -113,7 +113,7 @@ studies:
     data: 2D
     level: individual
     group: actions
-    pre_registered: bde967d
+    pre_registered: 30afe5a
     results: docs/phase7i_results.md
     checks: {measurable: fail, stable: fail, beyond_position: fail, placebo: not_reached, outcome: fail}
     numbers: {r_full_b: 0.0338}
@@ -123,7 +123,7 @@ studies:
     data: 2D
     level: individual
     group: actions
-    pre_registered: 6d30aef
+    pre_registered: ca7d94a
     results: docs/phase7j_results.md
     checks: {measurable: pass, stable: not_reached, beyond_position: not_reached, placebo: fail, outcome: fail}
     finding: None of ten behaviours supported (goal side, blocking line, showing outside); the negative control fails for eight.
@@ -132,7 +132,7 @@ studies:
     data: 3D
     level: individual
     group: body
-    pre_registered: b64f65a
+    pre_registered: c116615
     results: docs/phase7k_results.md
     checks: {measurable: pass, stable: not_reached, beyond_position: not_reached, placebo: not_reached, outcome: underpowered}
     finding: 922 moments; all seven measures pass the quality gate, none is supported; power 0.22-0.30 at 1 m per SD.
@@ -141,7 +141,7 @@ studies:
     data: 2D from 3D
     level: individual
     group: body
-    pre_registered: e0c5911
+    pre_registered: e95a4fa
     results: docs/phase7l_results.md
     checks: {measurable: fail, stable: not_reached, beyond_position: not_reached, placebo: not_reached, outcome: not_reached}
     finding: No measure reached the R2 0.2 bar (best 0.19), so the 18-match test did not run.
@@ -150,7 +150,7 @@ studies:
     data: 2D
     level: team and individual
     group: back line
-    pre_registered: 95e3466
+    pre_registered: 796a416
     results: docs/phase7m_results.md
     checks: {measurable: pass, stable: underpowered, beyond_position: underpowered, placebo: not_reached, outcome: fail}
     finding: "A break is real danger (shot within 10 s 36.5 % vs 7.3 %); team record r_full +0.43 on 12 teams (power 0.41), no link to shots (-0.10); per defender +0.30."

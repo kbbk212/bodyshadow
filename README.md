@@ -102,8 +102,7 @@ uv run python -m scripts.reproduce --config configs/paths.yaml
 uv run python -m scripts.make_figures --config configs/paths.yaml --only all
 ```
 
-Details: [docs/reproducibility.md](docs/reproducibility.md); every number and its source:
-[docs/readme_facts.md](docs/readme_facts.md).
+Details: [docs/reproducibility.md](docs/reproducibility.md).
 
 ## Data and credits
 
